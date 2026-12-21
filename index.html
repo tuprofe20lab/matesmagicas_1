@@ -201,6 +201,13 @@
         .sup2 { font-size: 0.58em; font-weight: 900; color: #ffe600; line-height: 1; align-self: flex-start; margin-top: -0.02em; margin-left: 0.02em; text-shadow: 0 0 12px rgba(255,230,0,0.8), 0 3px 0 rgba(0,0,0,0.35); }
         .eq-line .dg { border-radius: 0.28em; padding: 0.16em 0.26em; min-width: 1.05em; border-width: 0.07em; }
         .blk { display: inline-flex; align-items: center; }
+        .div-rejoin-left, .div-rejoin-right { display: inline-block; animation: divRejoin 520ms cubic-bezier(.2,.8,.2,1) both; }
+        .div-rejoin-left { --div-from: -0.45em; }
+        .div-rejoin-right { --div-from: 0.45em; }
+        @keyframes divRejoin { from { transform: translateX(var(--div-from)); } to { transform: translateX(0); } }
+        @media (prefers-reduced-motion: reduce) {
+            .div-rejoin-left, .div-rejoin-right { animation: none; }
+        }
         .vtag { display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; border-radius: 9999px; border: 3px solid; background: rgba(255,255,255,0.96); padding: 0.18em 0.8em; font-weight: 900; font-size: clamp(0.8rem, min(2.3vw, 2.7vh), 1.7rem); line-height: 1.25; }
         .vtag .katex { font-size: 1.08em !important; }
         .stem { width: 4px; height: clamp(0.6rem, 1.8vh, 1.3rem); border-radius: 4px; }
@@ -1170,19 +1177,30 @@
           const fin = step === m.maxSteps;
           const tap = step < m.maxSteps ? onTap : null;
           const N = m.mode === 'div99' ? 99 : 999;
+          const split = step >= 1 && !fin;
           const top = [], bottom = [], links = [];
-          if (step === 0) top.push({ from: ['b1', 'b2'], color: '#b14bff', node: <VTag color="#7c3aed" anim="animate-popIn">Divide en dos bloques {m.mode === 'div99' ? 'de 2 cifras' : 'de 3 cifras'} ✂️</VTag> });
+          if (step === 0) top.push({ from: ['dividendo'], color: '#b14bff', node: <VTag color="#7c3aed" anim="animate-popIn">Observa el dividendo completo</VTag> });
           if (step === 1) bottom.push({ from: ['b1', 'b2'], color: '#00e5ff', node: <VTag color="#0091ea">Bloques: <b className="mx-1">{m.b1s}</b> y <b className="mx-1">{m.b2s}</b></VTag> });
           if (step === 2) bottom.push({ from: ['b1', 'b2'], color: '#c6ff00', node: <Cond color="#3f9d00">Comprobación: <b className="mx-1">{m.b1} + {m.b2} = {m.b1 + m.b2}</b></Cond> });
           if (step === 3) { links.push({ from: 'b1', to: 'r1', color: '#00e5ff' }); bottom.push({ to: 'r1', color: '#00e5ff', node: <Calc color="#0091ea">Llevo el bloque izquierdo {m.b1} ➡️</Calc> }); }
           if (fin) bottom.push({ from: ['r1'], color: '#ffe600', node: <Calc color="#c68400">{m.b1} + 1 = {m.ans} &nbsp;·&nbsp; {m.a} ÷ {N} = {m.ans}</Calc> });
           return (
             <VisualBoard dep={'d9' + m.a + '-' + step} top={top} bottom={bottom} links={links} {...tapProps(step, m.maxSteps, onTap)}>
-              <span className={'blk transition-all duration-500 ' + (step >= 1 ? 'gap-[0.25em]' : 'gap-0')}>
-                <Tile mk="b1" tone={step >= 1 ? 'cyan' : 'ink'} active={step === 0 || step === 3} onTap={step === 0 ? tap : null} className={step >= 1 ? '' : '!rounded-r-none'}>{m.b1s}</Tile>
-                {step >= 1 && <span className="text-[#ff5cf0] font-black animate-popIn text-[0.55em]">✂️</span>}
-                <Tile mk="b2" tone={step >= 1 ? 'lime' : 'ink'} className={step >= 1 ? '' : '!rounded-l-none'}>{m.b2s}</Tile>
-              </span>
+              {split ? (
+                <span className="blk gap-[0.25em]">
+                  <Tile mk="b1" tone="cyan" active={step === 3}>{m.b1s}</Tile>
+                  <span className="text-[#ff5cf0] font-black animate-popIn text-[0.55em]" aria-hidden="true">✂️</span>
+                  <Tile mk="b2" tone="lime">{m.b2s}</Tile>
+                </span>
+              ) : (
+                <Tile mk="dividendo" active={step === 0} onTap={step === 0 ? tap : null}>
+                  {fin ? (
+                    <span className="blk">
+                      <span className="div-rejoin-left">{m.b1s}</span><span className="div-rejoin-right">{m.b2s}</span>
+                    </span>
+                  ) : m.a}
+                </Tile>
+              )}
               <Op color="#c4b5fd">÷</Op>
               <Tile tone="violet">{N}</Tile>
               <Op color="#ff3df2" className="animate-pulse">=</Op>
