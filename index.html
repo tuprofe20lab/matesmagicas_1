@@ -519,7 +519,8 @@
           multSum10: [ [23, 27], [42, 48], [56, 54], [71, 79], [84, 86], [38, 32], [67, 63], [93, 97], [16, 14], [22, 28] ],
           mult99: [ [23, 99], [45, 99], [67, 99], [82, 99], [14, 99], [58, 99], [76, 99], [91, 99], [34, 99], [51, 99] ],
           mult999: [ [125, 999], [342, 999], [567, 999], [891, 999], [234, 999], [456, 999], [789, 999], [612, 999], [987, 999], [111, 999] ],
-          mult11: [ [25, 11], [43, 11], [71, 11], [58, 11], [89, 11], [123, 11], [452, 11], [784, 11], [567, 11], [999, 11] ],
+          mult11: [ [245, 11], [458, 11], [71, 11], [58, 11], [89, 11], [123, 11], [452, 11], [784, 11], [567, 11], [999, 11] ],
+          div9: [ [531, 9], [3024, 9], [243, 9], [1206, 9], [405, 9], [3060, 9], [711, 9], [8001, 9], [7110, 9], [225, 9] ],
           div99: [ [1287, 99], [2475, 99], [3663, 99], [4554, 99], [5841, 99], [6732, 99], [7326, 99], [8118, 99], [1683, 99], [2277, 99] ],
           div999: [ [125874, 999], [342657, 999], [567432, 999], [891108, 999], [234765, 999], [456543, 999], [789210, 999], [612387, 999], [987012, 999], [111888, 999] ],
           diffSqCons: [ [45, 44], [52, 51], [18, 17], [36, 35], [78, 77], [92, 91], [64, 63], [25, 24], [87, 86], [105, 104] ]
@@ -531,13 +532,14 @@
           mult99: [ [18, 99], [37, 99], [54, 99], [65, 99], [88, 99], [21, 99], [42, 99], [73, 99], [95, 99], [12, 99] ],
           mult999: [ [147, 999], [258, 999], [369, 999], [471, 999], [852, 999], [963, 999], [741, 999], [819, 999], [523, 999], [684, 999] ],
           mult11: [ [32, 11], [54, 11], [81, 11], [45, 11], [67, 11], [85, 11], [134, 11], [526, 11], [892, 11], [777, 11] ],
+          div9: [ [315, 9], [2106, 9], [504, 9], [4014, 9], [702, 9], [6030, 9], [234, 9], [5220, 9], [117, 9], [3006, 9] ],
           div99: [ [1386, 99], [2574, 99], [3762, 99], [4851, 99], [5940, 99], [6831, 99], [7425, 99], [8217, 99], [9108, 99], [1584, 99] ],
           div999: [ [147852, 999], [258741, 999], [369630, 999], [471528, 999], [852147, 999], [963036, 999], [741258, 999], [819180, 999], [523476, 999], [684315, 999] ],
           diffSqCons: [ [21, 20], [34, 33], [48, 47], [56, 55], [69, 68], [83, 82], [97, 96], [112, 111], [150, 149], [200, 199] ]
         };
 
         // =========================================================================
-        // LOS 8 PODERES (nombres y descripciones TAL CUAL de la portada original)
+        // LOS 9 PODERES (nombres y descripciones TAL CUAL de la portada original)
         // =========================================================================
         const TRICKS = [
           { id: 'square5',    n: 1, title: 'Termina en 5',    desc: 'Cuadrados instantáneos.',     c1: '#ffb800', c2: '#ff5e00', glow: 'rgba(255,160,0,0.65)',  icon: '(n5)^2' },
@@ -545,9 +547,10 @@
           { id: 'mult99',     n: 3, title: 'Poder x99',       desc: 'Resta 1 y busca el 99.',      c1: '#ff3df2', c2: '#ff1744', glow: 'rgba(255,61,242,0.6)',  icon: 'x99' },
           { id: 'mult999',    n: 4, title: 'Furia x999',      desc: 'Atajo para 3 cifras.',        c1: '#b14bff', c2: '#6d28d9', glow: 'rgba(177,75,255,0.6)',  icon: 'x999' },
           { id: 'mult11',     n: 5, title: 'Magia x11',       desc: '¡Abre, suma y cierra!',       c1: '#00c8ff', c2: '#2962ff', glow: 'rgba(0,200,255,0.6)',   icon: 'x11' },
-          { id: 'div99',      n: 6, title: 'División ÷99',    desc: 'Bloques de 99. Suma 1.',      c1: '#7c6bff', c2: '#3d5afe', glow: 'rgba(124,107,255,0.6)', icon: 'd99' },
-          { id: 'div999',     n: 7, title: 'División ÷999',   desc: 'Corta a la mitad. Suma 1.',   c1: '#ff5252', c2: '#ff2e93', glow: 'rgba(255,82,82,0.6)',   icon: 'd999' },
-          { id: 'diffSqCons', n: 8, title: 'Salto Cuadrado',  desc: 'Diferencia de cuadrados.',    c1: '#c6ff00', c2: '#00c853', glow: 'rgba(198,255,0,0.55)',  icon: 'dif' }
+          { id: 'div9',       n: 6, title: 'División ÷9',     desc: 'Cifras que suman 9. Suma 1.', c1: '#00b8d4', c2: '#7c6bff', glow: 'rgba(0,184,212,0.6)', icon: 'd9' },
+          { id: 'div99',      n: 7, title: 'División ÷99',    desc: 'Bloques de 99. Suma 1.',      c1: '#7c6bff', c2: '#3d5afe', glow: 'rgba(124,107,255,0.6)', icon: 'd99' },
+          { id: 'div999',     n: 8, title: 'División ÷999',   desc: 'Corta a la mitad. Suma 1.',   c1: '#ff5252', c2: '#ff2e93', glow: 'rgba(255,82,82,0.6)',   icon: 'd999' },
+          { id: 'diffSqCons', n: 9, title: 'Salto Cuadrado',  desc: 'Diferencia de cuadrados.',    c1: '#c6ff00', c2: '#00c853', glow: 'rgba(198,255,0,0.55)',  icon: 'dif' }
         ];
         const TRICK_BY_ID = Object.fromEntries(TRICKS.map(t => [t.id, t]));
 
@@ -556,19 +559,19 @@
           const [a, b] = EXERCISES[id][0];
           if (id === 'square5') return `${a}^2 = \\,?`;
           if (id === 'diffSqCons') return `${a}^2 - ${b}^2 = \\,?`;
-          if (id === 'div99' || id === 'div999') return `${a} \\div ${b} = \\,?`;
+          if (id === 'div9' || id === 'div99' || id === 'div999') return `${a} \\div ${b} = \\,?`;
           return `${a} \\times ${b} = \\,?`;
         };
         // Enunciado KaTeX de un ejercicio
         const problemTex = (id, a, b) => {
           if (id === 'square5') return `${a}^2`;
           if (id === 'diffSqCons') return `${a}^2 - ${b}^2`;
-          if (id === 'div99' || id === 'div999') return `${a} \\div ${b}`;
+          if (id === 'div9' || id === 'div99' || id === 'div999') return `${a} \\div ${b}`;
           return `${a} \\times ${b}`;
         };
         const answerOf = (id, a, b) => {
           if (id === 'square5') return a * a;
-          if (id === 'div99' || id === 'div999') return a / b;
+          if (id === 'div9' || id === 'div99' || id === 'div999') return a / b;
           if (id === 'diffSqCons') return a * a - b * b;
           return a * b;
         };
@@ -596,6 +599,17 @@
         };
 
         // =========================================================================
+        const getDiv9Data = (num) => {
+          const digits = String(num).split('').map(Number);
+          const sum = digits.reduce((acc, n) => acc + n, 0);
+          let running = 0;
+          const prefixes = digits.slice(0, -1).map(d => (running += d));
+          const eligible = (digits.length === 3 || digits.length === 4) && sum === 9;
+          const base = eligible ? Number(prefixes.join('')) : null;
+          return { digits, sum, prefixes, base, ans: eligible ? base + 1 : null };
+        };
+
+
         // MODELO DE CADA TRUCO: valores, pasos y textos originales
         // =========================================================================
         const pad = (x, n) => String(x).padStart(n, '0');
@@ -615,7 +629,12 @@
             m.b1 = a - 1; m.b2 = 999 - m.b1; m.b2s = pad(m.b2, 3);
             m.maxSteps = 3; m.result = `${m.b1}${m.b2s}`;
           } else if (mode === 'mult11') {
-            m.d11 = getMult11StepsData(a); m.maxSteps = m.d11.stepsData.length + 1; m.result = m.d11.finalResult;
+            m.d11 = getMult11StepsData(a); m.maxSteps = m.d11.stepsData.length; m.result = m.d11.finalResult;
+          } else if (mode === 'div9') {
+            m.single9 = getDiv9Data(a);
+            if (m.single9.ans === null) throw new RangeError('÷9 requiere tres o cuatro cifras que sumen 9');
+            m.maxSteps = m.single9.prefixes.length + 2;
+            m.result = String(m.single9.ans);
           } else if (mode === 'div99') {
             m.b1 = Math.floor(a / 100); m.b2 = a % 100; m.b1s = pad(m.b1, 2); m.b2s = pad(m.b2, 2);
             m.ans = m.b1 + 1; m.maxSteps = 4; m.result = `${m.ans}`;
@@ -657,16 +676,24 @@
               if (step === 3) return `**Paso 3:** ¡Súper Fusión! Únelos para desatar el poder total. ¡Calculadora nivel Dios! 🌌⚡`;
               break;
             case 'mult11': {
-              const d = m.d11;
-              if (step === 0) return `¡Magia paso a paso! 🎩 Empezamos por la derecha y vamos construyendo el resultado.`;
-              if (step > 0 && step <= d.stepsData.length) {
-                const sd = d.stepsData[step - 1];
-                if (sd.type === 'dropRight') return `**Paso ${step}:** Primero, bajamos la cifra de las unidades ($${sd.digitProduced}$). ⬇️`;
-                if (sd.type === 'dropLeft') return `**Paso ${step}:** Finalmente, bajamos la primera cifra (sumando la llevada si hay). $${sd.mathStr.replace(/\+/g, ' + ').replace(/=/g, ' = ').replace(/  +/g, ' ')}$ ⬇️`;
-                return `**Paso ${step}:** Sumamos las cifras contiguas ($${sd.mathStr.replace(/\+/g, ' + ').replace(/=/g, ' = ')}$). ${sd.carryOut > 0 ? '¡Ups, nos pasamos de 9! Llevamos 1 al vecino de la izquierda.' : '¡Súper!'}`;
+              if (step === 0) return 'Primero separamos los extremos. Después llenamos el centro de derecha a izquierda.';
+              if (step === 1) return '**Paso 1:** La primera cifra va a la izquierda y la última va a la derecha. Dejamos espacios al centro.';
+              const sd = m.d11.stepsData[step - 1];
+              if (step === m.maxSteps) {
+                return sd.carryIn ? 'Sumamos la última llevada al extremo izquierdo: $' + sd.mathStr + '$. Resultado: **' + m.result + '**.' :
+                  'Sin llevada pendiente, el extremo izquierdo no cambia. Resultado: **' + m.result + '**.';
               }
-              if (step === m.maxSteps) return `**¡Último Paso!:** ¡Junta todo después del igual! ¡Ya tienes la respuesta! 🎉`;
-              break;
+              return '**Paso ' + step + ':** Sumamos de derecha a izquierda: $' + sd.mathStr + '$. Escribimos **' + sd.digitProduced + '**' +
+                (sd.carryOut ? ' y llevamos **1** a la casilla siguiente, a la izquierda.' : '.');
+            }
+            case 'div9': {
+              const { digits, sum, prefixes, base, ans } = m.single9;
+              if (step === 0) return 'Este truco es para números de tres o cuatro cifras cuya suma de cifras es exactamente 9.';
+              if (step === 1) return '**Comprueba:** $' + digits.join(' + ') + ' = ' + sum + '$. La unidad sí cuenta aquí, pero no en las sumas acumuladas.';
+              if (step === m.maxSteps) return '**Suma 1** al número que formaste: $' + base + ' + 1 = ' + ans + '$.';
+              const k = step - 2;
+              return k === 0 ? 'Copia la primera cifra: **' + prefixes[0] + '**.' :
+                'Suma la siguiente cifra al acumulado: $' + prefixes[k - 1] + ' + ' + digits[k] + ' = ' + prefixes[k] + '$. Coloca **' + prefixes[k] + '** al lado.';
             }
             case 'div99':
               if (step === 0) return `¡El truco maestro! 👑 Dividir entre 99 al instante. Observa nuestro número de 4 cifras.`;
@@ -974,45 +1001,108 @@
         };
 
         // ---- 5. Magia x11: abre, suma y cierra ----
+
         const SceneMult11 = ({ m, step, onTap }) => {
-          const { digits, stepsData, resultDigitsArray } = m.d11;
-          const fin = step === m.maxSteps;
-          const tap = step < m.maxSteps ? onTap : null;
-          const active = step > 0 && step <= stepsData.length ? stepsData[step - 1] : null;
+          const { digits, stepsData } = m.d11;
           const n = digits.length;
-          const rev = [...resultDigitsArray].reverse();   // rev[k] = cifra k-ésima desde la derecha
-          const top = [], bottom = [];
-          if (step === 0) top.push({ from: ['d' + (n - 1)], color: '#00e5ff', node: <VTag color="#0091ea" anim="animate-popIn">¡Abre, suma y cierra! Empieza por la derecha 👉</VTag> });
-          if (active) {
-            const to = 'p' + (step - 1);
-            if (active.type === 'dropRight') bottom.push({ from: ['d' + (n - 1)], to, color: '#ff5cf0', node: <Calc color="#d500f9">Baja el {active.digitProduced} ⬇️</Calc> });
-            else if (active.type === 'sum') bottom.push({ from: active.activeIndices.map(i => 'd' + i), to, color: '#00e5ff', node: <Calc color="#0091ea">{active.dLeft} + {active.dRight}{active.carryIn ? ' + 1' : ''} = {active.sumRaw}{active.carryOut ? ' → escribo ' + active.digitProduced + ', llevo 1' : ''}</Calc> });
-            else bottom.push({ from: ['d0'], to, color: '#ff5cf0', node: <Calc color="#d500f9">{active.carryIn ? active.firstDigit + ' + 1 = ' + active.digitProduced : 'Baja el ' + active.digitProduced} ⬇️</Calc> });
+          const fin = step === m.maxSteps;
+          const active = step > 1 && !fin ? stepsData[step - 1] : null;
+          const resultRow = useRef(null);
+          const top = [], bottom = [], links = [];
+          const dep = 'x11-' + m.a + '-' + step;
+
+          useLayoutEffect(() => {
+            if (step !== 1 || !resultRow.current ||
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const row = resultRow.current;
+            const board = row.closest('.scene3');
+            const scaledRow = row.closest('[data-eq]');
+            const scale = scaledRow.clientWidth ? scaledRow.getBoundingClientRect().width / scaledRow.clientWidth : 1;
+            const flights = [0, n - 1].map((index, side) => {
+              const from = board.querySelector('[data-mk="d' + index + '"]');
+              const to = row.querySelector('[data-mk="p' + (side === 0 ? 0 : n) + '"]');
+              if (!from || !to || !to.animate) return null;
+              const source = from.getBoundingClientRect(), target = to.getBoundingClientRect();
+              const dx = (source.left + source.width / 2 - target.left - target.width / 2) / (scale || 1);
+              const dy = (source.top + source.height / 2 - target.top - target.height / 2) / (scale || 1);
+              return to.animate([
+                { transform: 'translate(' + dx + 'px,' + dy + 'px)', opacity: 0.55 },
+                { transform: 'translate(' + (dx / 2) + 'px,-24px)', opacity: 1, offset: 0.45 },
+                { transform: 'translate(0,0)', opacity: 1 }
+              ], { duration: 530, easing: 'ease-out' });
+            });
+            return () => flights.forEach(f => f && f.cancel());
+          }, [m.a, n, step]);
+
+          if (step === 0) top.push({ node: <VTag color="#0091ea">Primero, abre los extremos</VTag> });
+          if (step === 1) {
+            links.push({ from: 'd0', to: 'p0', color: '#ff5cf0' }, { from: 'd' + (n - 1), to: 'p' + n, color: '#00e5ff' });
+            bottom.push({ node: <Calc color="#0091ea">Primera cifra a la izquierda · Última a la derecha</Calc> });
           }
-          if (fin) bottom.push({ node: <Calc color="#c68400">{m.a} × 11 = {m.result}</Calc> });
+          if (active) {
+            const k = n - step + 1;
+            bottom.push({ to: 'p' + k, color: '#00e5ff', node: <Calc color="#0091ea">{active.mathStr}{active.carryOut ? ' → escribo ' + active.digitProduced : ''}</Calc> });
+            if (active.carryOut) {
+              links.push({ from: 'p' + k, to: 'p' + (k - 1), color: '#ffab40' });
+              top.push({ node: <VTag color="#ffab40">Llevo 1 a la izquierda ←</VTag> });
+            }
+          }
+          if (fin) {
+            const last = stepsData[n];
+            bottom.push({ node: <Calc color="#c68400">{last.carryIn ? last.mathStr + ' · ' : ''}{m.a} × 11 = {m.result}</Calc> });
+          }
           return (
-            <VisualBoard dep={'x11' + m.a + '-' + step} top={top} bottom={bottom} {...tapProps(step, m.maxSteps, onTap)}>
+            <VisualBoard dep={dep} top={top} bottom={bottom} links={links} {...tapProps(step, m.maxSteps, onTap)}>
               <span className="blk" style={{ gap: '0.08em' }}>
                 {digits.map((d, idx) => {
-                  const isActive = active && active.activeIndices.includes(idx);
-                  return <Tile key={idx} mk={'d' + idx} tone={isActive ? 'pink' : 'ink'} active={isActive} round onTap={step === 0 && idx === n - 1 ? tap : null}>{d}</Tile>;
+                  const isActive = step === 1 ? idx === 0 || idx === n - 1 :
+                    !!active && active.activeIndices.includes(idx);
+                  return <Tile key={idx} mk={'d' + idx} tone={isActive ? 'pink' : 'ink'} active={isActive} round>{d}</Tile>;
                 })}
               </span>
-              <Op color="#c4b5fd">×</Op>
-              <Tile tone="violet">11</Tile>
-              <Op color="#ff3df2" className="animate-pulse">=</Op>
-              {step === 0 && <Tile tone="ghost" className="border-dashed"><span className="animate-wiggle inline-block">?</span></Tile>}
-              {step > 0 && !fin && (
-                <span className="blk flex-row-reverse" style={{ gap: '0.08em' }}>
-                  {rev.map((rd, k) => step >= k + 1 ? <Tile key={k} mk={'p' + k} tone={k === step - 1 ? 'lime' : 'cyan'} anim="animate-dropIn">{rd}</Tile> : null)}
-                </span>
-              )}
-              {fin && <FinalBox mk="rf">{m.result}</FinalBox>}
+              <Op color="#c4b5fd">×</Op><Tile tone="violet">11</Tile><Op color="#ff3df2" className="animate-pulse">=</Op>
+              {fin ? <FinalBox mk="rf">{m.result}</FinalBox> :
+                <span ref={resultRow} className="blk" style={{ gap: '0.08em' }}>
+                  {Array.from({ length: n + 1 }, (_, k) => {
+                    const middle = k > 0 && k < n;
+                    const sd = middle ? stepsData[n - k] : null;
+                    const show = step >= (middle ? n - k + 1 : 1);
+                    const fresh = middle && step === n - k + 1;
+                    const value = middle ? sd.digitProduced : digits[k === 0 ? 0 : n - 1];
+                    return <Slot key={k} mk={'p' + k} show={show} tone={fresh ? 'lime' : 'cyan'} anim={fresh ? 'animate-dropIn' : ''} ph="·">{value}</Slot>;
+                  })}
+                </span>}
             </VisualBoard>
           );
         };
 
-        // ---- 6 y 7. División ÷99 / ÷999 ----
+        const SceneDivSingle9 = ({ m, step, onTap }) => {
+          const { digits, sum, prefixes, base, ans } = m.single9;
+          const fin = step === m.maxSteps;
+          const k = step - 2;
+          const top = [], bottom = [];
+          if (step === 0) top.push({ node: <VTag color="#0091ea">Solo si las cifras suman exactamente 9</VTag> });
+          if (step === 1) top.push({ from: digits.map((_, i) => 'd' + i), color: '#c6ff00', node: <Cond color="#3f9d00">{digits.join(' + ')} = {sum}</Cond> });
+          if (k >= 0 && !fin) bottom.push({ to: 'p' + k, color: '#00e5ff', node: <Calc color="#0091ea">{k === 0 ? 'Copia el ' + prefixes[0] : prefixes[k - 1] + ' + ' + digits[k] + ' = ' + prefixes[k]}</Calc> });
+          if (fin) bottom.push({ node: <Calc color="#c68400">{base} + 1 = {ans}</Calc> });
+          return (
+            <VisualBoard dep={'div9-' + m.a + '-' + step} top={top} bottom={bottom} {...tapProps(step, m.maxSteps, onTap)}>
+              <span className="blk" style={{ gap: '0.08em' }}>
+                {digits.map((d, i) => {
+                  const highlight = step === 1 || (k >= 0 && !fin && i === k);
+                  return <Tile key={i} mk={'d' + i} tone={highlight ? 'pink' : 'ink'} active={highlight} dim={k >= 0 && !fin && i === digits.length - 1} round>{d}</Tile>;
+                })}
+              </span>
+              <Op color="#c4b5fd">÷</Op><Tile tone="violet">9</Tile><Op color="#ff3df2" className="animate-pulse">=</Op>
+              {fin ? <FinalBox mk="rf">{ans}</FinalBox> :
+                <span className="blk" style={{ gap: '0.08em' }}>
+                  {prefixes.map((d, i) => <Slot key={i} mk={'p' + i} show={i <= k} tone={i === k ? 'lime' : 'cyan'} anim={i === k ? 'animate-dropIn' : ''} ph="·">{d}</Slot>)}
+                </span>}
+            </VisualBoard>
+          );
+        };
+
+        // División ÷99 / ÷999
         const SceneDiv9 = ({ m, step, onTap }) => {
           const fin = step === m.maxSteps;
           const tap = step < m.maxSteps ? onTap : null;
@@ -1095,6 +1185,7 @@
           if (m.mode === 'multSum10') return <SceneSum10 {...p} />;
           if (m.mode === 'mult99' || m.mode === 'mult999') return <SceneMult9 {...p} />;
           if (m.mode === 'mult11') return <SceneMult11 {...p} />;
+          if (m.mode === 'div9') return <SceneDivSingle9 {...p} />;
           if (m.mode === 'div99' || m.mode === 'div999') return <SceneDiv9 {...p} />;
           return <SceneDiffSq {...p} />;
         };
@@ -1124,13 +1215,21 @@
               push('Súper fusión', [`${m.a} \\times 999 = ${m.b1}\\,${m.b2s} = ${m.result}`]);
               break;
             case 'mult11':
-              m.d11.stepsData.forEach((sd) => {
-                if (sd.type === 'dropRight') push('Bajamos las unidades', [`${sd.digitProduced}`]);
-                else if (sd.type === 'sum') push('Sumamos cifras vecinas', [`${sd.dLeft} + ${sd.dRight}${sd.carryIn ? ' + 1' : ''} = ${sd.sumRaw}`], sd.carryOut ? `Escribimos $${sd.digitProduced}$ y llevamos $1$` : `Escribimos $${sd.digitProduced}$`);
-                else push('Bajamos la primera cifra', [sd.carryIn ? `${sd.firstDigit} + 1 = ${sd.digitProduced}` : `${sd.firstDigit}`]);
+              push('Separamos los extremos', [m.d11.digits[0] + '\\quad\\cdots\\quad' + m.d11.digits.at(-1)]);
+              m.d11.stepsData.filter(sd => sd.type === 'sum').forEach(sd => {
+                push('Sumamos cifras vecinas desde la derecha', [sd.mathStr], sd.carryOut ? 'Escribimos ' + sd.digitProduced + ' y llevamos 1 a la izquierda.' : 'Escribimos ' + sd.digitProduced + '.');
               });
-              push('Juntamos el resultado', [`${m.a} \\times 11 = ${m.result}`]);
+              if (m.d11.stepsData.at(-1).carryIn) push('Aplicamos la última llevada al extremo izquierdo', [m.d11.stepsData.at(-1).mathStr]);
+              push('Leemos el resultado', [m.a + ' \\times 11 = ' + m.result]);
               break;
+            case 'div9': {
+              const { digits, prefixes, sum, base, ans } = m.single9;
+              push('Comprobamos que las cifras suman 9', [digits.join(' + ') + ' = ' + sum]);
+              push('Copiamos la primera cifra', [String(prefixes[0])]);
+              prefixes.slice(1).forEach((p, i) => push('Acumulamos otra cifra, sin incluir la última', [prefixes[i] + ' + ' + digits[i + 1] + ' = ' + p]));
+              push('Sumamos 1', [base + ' + 1 = ' + ans, m.a + ' \\div 9 = ' + ans]);
+              break;
+            }
             case 'div99':
               push('Separamos en dos bloques', [`${m.a} \\rightarrow ${m.b1s} \\;|\\; ${m.b2s}`]);
               push('Comprobamos: suman 99', [`${m.b1} + ${m.b2} = ${m.b1 + m.b2} \\;\\checkmark`]);
@@ -1159,6 +1258,7 @@
             case 'mult99': return [`n \\times 99 = n \\times 100 - n = (n - 1) \\times 100 + (100 - n)`, `${m.a} \\times 99 = ${m.a * 100} - ${m.a} = ${m.result}`];
             case 'mult999': return [`n \\times 999 = n \\times 1000 - n = (n - 1) \\times 1000 + (1000 - n)`, `${m.a} \\times 999 = ${m.a * 1000} - ${m.a} = ${m.result}`];
             case 'mult11': return [`n \\times 11 = n \\times 10 + n`, `${m.a} \\times 11 = ${m.a * 10} + ${m.a} = ${m.result}`];
+            case 'div9': return ['N = 9 \\bigl(\\lfloor N/10 \\rfloor + \\lfloor N/100 \\rfloor + \\cdots\\bigr) + \\text{suma de cifras}', m.a + ' = 9 \\cdot ' + m.single9.base + ' + 9', m.a + ' \\div 9 = ' + m.single9.base + ' + 1 = ' + m.result];
             case 'div99': return [`100x + (99 - x) = 99x + 99 = 99(x + 1)`, `${m.a} = 100 \\cdot ${m.b1} + ${m.b2} = 99 \\cdot ${m.ans} \\Rightarrow ${m.a} \\div 99 = ${m.ans}`];
             case 'div999': return [`1000x + (999 - x) = 999x + 999 = 999(x + 1)`, `${m.a} = 1000 \\cdot ${m.b1} + ${m.b2} = 999 \\cdot ${m.ans} \\Rightarrow ${m.a} \\div 999 = ${m.ans}`];
             case 'diffSqCons': return [`a^2 - b^2 = (a - b)(a + b)`, `${m.a}^2 - ${m.b}^2 = (${m.a} - ${m.b})(${m.a} + ${m.b}) = 1 \\times ${m.ans} = ${m.ans}`];
@@ -1248,7 +1348,7 @@
         const TrickIcon = ({ t }) => {
           const map = {
             '(n5)^2': '\\square 5^{2}', 'gem': '\\diamondsuit', 'x99': '\\times 99', 'x999': '\\times 999',
-            'x11': '\\times 11', 'd99': '\\div 99', 'd999': '\\div 999', 'dif': 'a^2 - b^2'
+            'x11': '\\times 11', 'd9': '\\div 9', 'd99': '\\div 99', 'd999': '\\div 999', 'dif': 'a^2 - b^2'
           };
           return <Tex tex={`\\color{#ffffff}{${map[t.icon]}}`} className="text-3xl lg:text-4xl" />;
         };
@@ -1277,7 +1377,7 @@
               <div className="inline-block px-4 py-1 rounded-full bg-[#ff2e93]/20 border border-[#ff2e93]/60 text-[#ff8bf6] font-black uppercase tracking-[0.25em] text-xs sm:text-sm mb-2">✨ Simulación interactiva ✨</div>
               <h1 className="text-5xl sm:text-7xl md:text-8xl font-black neon-text-big mb-3 leading-tight">Mates Mágicas</h1>
               <p className="text-lg sm:text-2xl md:text-3xl text-cyan-100 mb-6 sm:mb-8 font-bold max-w-3xl mx-auto px-4 leading-relaxed">
-                ¡Descubre 8 poderes secretos para calcular a la velocidad de la luz! ⚡
+                ¡Descubre 9 poderes secretos para calcular a la velocidad de la luz! ⚡
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 px-1 w-full">
