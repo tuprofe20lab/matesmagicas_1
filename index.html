@@ -1130,7 +1130,7 @@
                       <span key={k} className="relative inline-flex">
                         <Slot key={flash ? 'updated' : 'digit'} mk={'p' + k} show={show} tone={fresh ? 'lime' : 'cyan'} anim={flash ? 'animate-jellyPop' : fresh && !waiting ? 'animate-dropIn' : ''} ph="·">{value}</Slot>
                         {fresh && carriesIn && !received && carryChip(flyingOne, 'Una unidad en tránsito')}
-                        {fresh && active?.carryOut && received && carryChip(null, 'Una unidad para la columna izquierda')}
+                        {fresh && active?.carryOut === 1 && received ? carryChip(null, 'Una unidad para la columna izquierda') : null}
                       </span>
                     );
                   })}
