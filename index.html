@@ -519,7 +519,7 @@
           multSum10: [ [23, 27], [42, 48], [56, 54], [71, 79], [84, 86], [38, 32], [67, 63], [93, 97], [16, 14], [22, 28] ],
           mult99: [ [23, 99], [45, 99], [67, 99], [82, 99], [14, 99], [58, 99], [76, 99], [91, 99], [34, 99], [51, 99] ],
           mult999: [ [125, 999], [342, 999], [567, 999], [891, 999], [234, 999], [456, 999], [789, 999], [612, 999], [987, 999], [111, 999] ],
-          mult11: [ [245, 11], [458, 11], [71, 11], [58, 11], [89, 11], [123, 11], [452, 11], [784, 11], [567, 11], [999, 11] ],
+          mult11: [ [25, 11], [75, 11], [43, 11], [58, 11], [89, 11], [245, 11], [475, 11], [458, 11], [784, 11], [999, 11] ],
           div9: [ [531, 9], [3024, 9], [243, 9], [1206, 9], [405, 9], [3060, 9], [711, 9], [8001, 9], [7110, 9], [225, 9] ],
           div99: [ [1287, 99], [2475, 99], [3663, 99], [4554, 99], [5841, 99], [6732, 99], [7326, 99], [8118, 99], [1683, 99], [2277, 99] ],
           div999: [ [125874, 999], [342657, 999], [567432, 999], [891108, 999], [234765, 999], [456543, 999], [789210, 999], [612387, 999], [987012, 999], [111888, 999] ],
@@ -680,9 +680,10 @@
               if (step === 1) return '**Paso 1:** La primera cifra va a la izquierda y la última va a la derecha. Dejamos espacios al centro.';
               const sd = m.d11.stepsData[step - 1];
               if (step === m.maxSteps) {
-                return sd.carryIn ? 'Sumamos la última llevada al extremo izquierdo: $' + sd.mathStr + '$. Resultado: **' + m.result + '**.' :
+                return sd.carryIn ? 'Mira cómo el **1** salta al extremo izquierdo y aumenta su valor. Después leemos el resultado.' :
                   'Sin llevada pendiente, el extremo izquierdo no cambia. Resultado: **' + m.result + '**.';
               }
+              if (sd.carryIn) return 'Mira primero la suma de las cifras vecinas. Luego el **1** aterriza y aumenta esa suma.';
               return '**Paso ' + step + ':** Sumamos de derecha a izquierda: $' + sd.mathStr + '$. Escribimos **' + sd.digitProduced + '**' +
                 (sd.carryOut ? ' y llevamos **1** a la casilla siguiente, a la izquierda.' : '.');
             }
@@ -1008,8 +1009,50 @@
           const fin = step === m.maxSteps;
           const active = step > 1 && !fin ? stepsData[step - 1] : null;
           const resultRow = useRef(null);
+          const flyingOne = useRef(null);
+          const [carryStage, setCarryStage] = useState(0);
+          const current = step > 1 ? stepsData[step - 1] : null;
+          const carriesIn = !!current?.carryIn;
+          const column = fin ? 0 : n - step + 1;
+          const received = !carriesIn || carryStage >= 1;
+          const showFinal = fin && (!carriesIn || carryStage >= 2);
           const top = [], bottom = [], links = [];
-          const dep = 'x11-' + m.a + '-' + step;
+          const dep = 'x11-' + m.a + '-' + step + '-' + carryStage;
+          const baseSum = current?.type === 'sum' ? current.dLeft + current.dRight : digits[0];
+
+          useLayoutEffect(() => {
+            setCarryStage(0);
+            if (!carriesIn) return;
+            const row = resultRow.current, one = flyingOne.current;
+            const from = row?.querySelector('[data-mk="p' + (column + 1) + '"]');
+            const target = row?.querySelector('[data-mk="p' + column + '"]');
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const duration = reduced ? 320 : 680;
+            let flight;
+            if (one && from && target && !reduced && one.animate) {
+              const source = from.getBoundingClientRect(), dest = target.getBoundingClientRect();
+              const scale = target.offsetWidth ? dest.width / target.offsetWidth : 1;
+              const dx = (source.left + source.width / 2 - dest.left - dest.width / 2) / (scale || 1);
+              flight = one.animate([
+                { transform: 'translate(calc(-50% + ' + dx + 'px), 0)', opacity: 1, offset: 0 },
+                { transform: 'translate(calc(-50% + ' + dx * .53 + 'px), -22px) scale(1.22)', opacity: 1, offset: .52 },
+                { transform: 'translate(-50%, 0) scale(1.08)', opacity: 1, offset: 1 }
+              ], { duration, easing: 'cubic-bezier(.35,0,.25,1)', fill: 'forwards' });
+            }
+            const settled = setTimeout(() => setCarryStage(1), duration);
+            const done = fin ? setTimeout(() => setCarryStage(2), duration + 620) : null;
+            return () => { clearTimeout(settled); clearTimeout(done); flight?.cancel(); };
+          }, [m.a, step, carriesIn, column, fin]);
+
+          const carryChipStyle = {
+            left: '50%', top: '-1.1em', transform: 'translateX(-50%)',
+            color: '#2a1a00', background: '#ffab40', border: '1px solid #fff2b3',
+            borderRadius: '999px', lineHeight: 1, minWidth: '1.46em', minHeight: '1.46em',
+            boxShadow: '0 0 10px #ffab4099'
+          };
+          const carryChip = (ref, label) => (
+            <span ref={ref} aria-label={label} className="pointer-events-none absolute z-30 inline-flex items-center justify-center text-[0.38em] font-black" style={carryChipStyle}>1</span>
+          );
 
           useLayoutEffect(() => {
             if (step !== 1 || !resultRow.current ||
@@ -1039,17 +1082,27 @@
             links.push({ from: 'd0', to: 'p0', color: '#ff5cf0' }, { from: 'd' + (n - 1), to: 'p' + n, color: '#00e5ff' });
             bottom.push({ node: <Calc color="#0091ea">Primera cifra a la izquierda · Última a la derecha</Calc> });
           }
-          if (active) {
-            const k = n - step + 1;
-            bottom.push({ to: 'p' + k, color: '#00e5ff', node: <Calc color="#0091ea">{active.mathStr}{active.carryOut ? ' → escribo ' + active.digitProduced : ''}</Calc> });
-            if (active.carryOut) {
-              links.push({ from: 'p' + k, to: 'p' + (k - 1), color: '#ffab40' });
-              top.push({ node: <VTag color="#ffab40">Llevo 1 a la izquierda ←</VTag> });
+          if (active || (fin && carriesIn && !showFinal)) {
+            let math = current.mathStr;
+            if (carriesIn) {
+              if (current.type === 'sum') {
+                const pair = current.dLeft + ' + ' + current.dRight + ' = ' + baseSum;
+                math = received ? pair + ' → ' + baseSum + ' + 1 = ' + current.sumRaw : pair;
+              } else {
+                math = received ? baseSum + ' + 1 = ' + current.digitProduced : String(baseSum);
+              }
+            }
+            bottom.push({ to: 'p' + column, color: '#00e5ff', node: <Calc color="#0091ea">{math}{active && received && active.carryOut ? ' → escribo ' + active.digitProduced : ''}</Calc> });
+            if (carriesIn && !received) {
+              top.push({ node: <VTag color="#ffab40">El 1 salta a esta columna ←</VTag> });
+            } else if (active?.carryOut) {
+              top.push({ node: <VTag color="#ffab40">Lleva 1 a la siguiente columna</VTag> });
+            } else if (carriesIn) {
+              top.push({ node: <VTag color="#ffab40">La llevada aumenta la columna en 1</VTag> });
             }
           }
-          if (fin) {
-            const last = stepsData[n];
-            bottom.push({ node: <Calc color="#c68400">{last.carryIn ? last.mathStr + ' · ' : ''}{m.a} × 11 = {m.result}</Calc> });
+          if (showFinal) {
+            bottom.push({ node: <Calc color="#c68400">{m.a} × 11 = {m.result}</Calc> });
           }
           return (
             <VisualBoard dep={dep} top={top} bottom={bottom} links={links} {...tapProps(step, m.maxSteps, onTap)}>
@@ -1061,15 +1114,25 @@
                 })}
               </span>
               <Op color="#c4b5fd">×</Op><Tile tone="violet">11</Tile><Op color="#ff3df2" className="animate-pulse">=</Op>
-              {fin ? <FinalBox mk="rf">{m.result}</FinalBox> :
+              {showFinal ? <FinalBox mk="rf">{m.result}</FinalBox> :
                 <span ref={resultRow} className="blk" style={{ gap: '0.08em' }}>
                   {Array.from({ length: n + 1 }, (_, k) => {
                     const middle = k > 0 && k < n;
                     const sd = middle ? stepsData[n - k] : null;
                     const show = step >= (middle ? n - k + 1 : 1);
-                    const fresh = middle && step === n - k + 1;
-                    const value = middle ? sd.digitProduced : digits[k === 0 ? 0 : n - 1];
-                    return <Slot key={k} mk={'p' + k} show={show} tone={fresh ? 'lime' : 'cyan'} anim={fresh ? 'animate-dropIn' : ''} ph="·">{value}</Slot>;
+                    const fresh = step > 1 && k === column;
+                    const waiting = fresh && carriesIn && !received;
+                    const value = waiting ? (middle ? baseSum % 10 : baseSum)
+                      : middle ? sd.digitProduced
+                      : k === 0 && fin ? stepsData[n].digitProduced : digits[k === 0 ? 0 : n - 1];
+                    const flash = fresh && carriesIn && received;
+                    return (
+                      <span key={k} className="relative inline-flex">
+                        <Slot key={flash ? 'updated' : 'digit'} mk={'p' + k} show={show} tone={fresh ? 'lime' : 'cyan'} anim={flash ? 'animate-jellyPop' : fresh && !waiting ? 'animate-dropIn' : ''} ph="·">{value}</Slot>
+                        {fresh && carriesIn && !received && carryChip(flyingOne, 'Una unidad en tránsito')}
+                        {fresh && active?.carryOut && received && carryChip(null, 'Una unidad para la columna izquierda')}
+                      </span>
+                    );
                   })}
                 </span>}
             </VisualBoard>
