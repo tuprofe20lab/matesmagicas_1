@@ -1027,7 +1027,7 @@
             const from = row?.querySelector('[data-mk="p' + (column + 1) + '"]');
             const target = row?.querySelector('[data-mk="p' + column + '"]');
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const duration = reduced ? 320 : 680;
+            const duration = reduced ? 450 : 1050;
             let flight;
             if (one && from && target && !reduced && one.animate) {
               const source = from.getBoundingClientRect(), dest = target.getBoundingClientRect();
@@ -1040,7 +1040,7 @@
               ], { duration, easing: 'cubic-bezier(.35,0,.25,1)', fill: 'forwards' });
             }
             const settled = setTimeout(() => setCarryStage(1), duration);
-            const done = fin ? setTimeout(() => setCarryStage(2), duration + 620) : null;
+            const done = fin ? setTimeout(() => setCarryStage(2), duration + 750) : null;
             return () => { clearTimeout(settled); clearTimeout(done); flight?.cancel(); };
           }, [m.a, step, carriesIn, column, fin]);
 
