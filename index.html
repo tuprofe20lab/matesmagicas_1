@@ -106,29 +106,39 @@
         .safe-t { padding-top: max(0.4rem, env(safe-area-inset-top)); }
         .safe-b { padding-bottom: max(0.4rem, env(safe-area-inset-bottom)); }
 
-        /* ---------- Disposición 50 / 50: GRÁFICO (izquierda o arriba) y DESARROLLO (derecha o abajo) ---------- */
-        .split { display: flex; flex-direction: column; }
-        .split-main, .split-side { flex: 0 0 auto; width: 100%; min-width: 0; min-height: 0; }
-        .split-main { min-height: clamp(17rem, 62vw, 26rem); }
+        /* ---------- Disposición opcional: 100% Trucos o 40% Pizarra (izquierda) / 60% Trucos (derecha) ---------- */
+        .lab-split { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; width: 100%; }
+        .wb-pane { flex: 0 0 auto; width: 100%; min-height: 22rem; display: flex; flex-direction: column; position: relative; min-width: 0; border-bottom: 3px solid rgba(0, 240, 255, 0.55); }
+        .wb-pane.wb-hidden { display: none !important; }
+        .tricks-pane { flex: 1 1 auto; width: 100%; min-height: clamp(20rem, 68vw, 28rem); display: flex; flex-direction: column; position: relative; min-width: 0; }
         @media (min-width: 1024px), (orientation: landscape) and (min-width: 640px) {
-            .split { flex-direction: row; }
-            .split-main, .split-side { flex: 1 1 50%; width: 50%; max-width: 50%; }
-            .split-main { min-height: 0; }
-            .split-side { box-shadow: inset 3px 0 0 rgba(255,255,255,0.9); }
+            .lab-split { flex-direction: row; flex: 1 1 0; min-height: 0; }
+            .lab-split.has-wb .wb-pane { flex: 0 0 40%; width: 40%; max-width: 40%; min-height: 0; border-bottom: 0; border-right: 4px solid rgba(0, 240, 255, 0.6); }
+            .lab-split.has-wb .tricks-pane { flex: 0 0 60%; width: 60%; max-width: 60%; min-height: 0; }
+            .lab-split:not(.has-wb) .tricks-pane { flex: 1 1 100%; width: 100%; max-width: 100%; min-height: 0; }
+        }
+        /* Ajuste de tipografía cuando la pizarra está visible */
+        .lab-split.has-wb .eq-line { font-size: clamp(1.5rem, min(6.0vw, 9.8vh), 5.2rem); }
+        .lab-split.has-wb .vtag { font-size: clamp(0.76rem, min(1.75vw, 2.4vh), 1.45rem); }
+
+        /* Cuadrícula de pizarra con opacidad 0.10 */
+        .wb-grid {
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(rgba(15, 23, 42, 0.10) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.10) 1px, transparent 1px);
+            background-size: 24px 24px;
         }
         /* Pantalla completa (laptop, pizarra, TV): todo cabe sin desplazar la página */
         @media (min-width: 1024px) and (min-height: 620px) {
             .lab-shell { height: 100vh; height: 100dvh; overflow: hidden; }
             .lab-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
             .stage { flex: 1 1 0; min-height: 0; }
-            .split { flex: 1 1 0; min-height: 0; }
-            .split-main, .split-side { height: auto; }
         }
         @media (orientation: landscape) and (max-height: 619px) and (min-width: 640px) {
             .lab-shell { height: 100vh; height: 100dvh; overflow: hidden; }
             .lab-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
             .stage { flex: 1 1 0; min-height: 0; }
-            .split { flex: 1 1 0; min-height: 0; }
             .hide-short { display: none !important; }
         }
 
@@ -303,18 +313,18 @@
         const sfx = (t) => { AudioController.init(); AudioController.play(t); };
 
         // =========================================================================
-        // 2b. MÚSICA DE FONDO (Web Audio API, sin archivos externos)
-        // Progresión cálida Cmaj7 – Am7 – Fmaj7 – G6: pad ambiental + piano eléctrico suave + marimba.
-        // Volumen bajo para no tapar los efectos de sonido. Arranca con la primera interacción.
+        // 2b. SONIDO AMBIENTAL SUAVE (Web Audio API, sin archivos externos)
+        // Atmósfera relajante de pads cálidos (Cmaj7 – Am7 – Fmaj7 – G6) con eco suave
+        // y destellos armónicos delicados a volumen bajo para acompañar la clase.
         // =========================================================================
         const MusicEngine = {
             ctx: null, master: null, playing: false, enabled: true, timer: null, bar: 0, nextBar: 0,
-            BAR: 3.6,
+            BAR: 4.8,
             PROG: [
-                { pad: [48, 55, 59, 64], arp: [72, 76, 79, 83, 79, 76] },   // Cmaj7
-                { pad: [45, 52, 55, 60], arp: [72, 76, 79, 76, 72, 69] },   // Am7
-                { pad: [41, 48, 52, 57], arp: [69, 72, 77, 81, 77, 72] },   // Fmaj7
-                { pad: [43, 50, 55, 59], arp: [71, 74, 79, 83, 79, 74] }    // G6
+                { pad: [48, 55, 59, 64], chimes: [72, 76, 79, 83] },   // Cmaj7
+                { pad: [45, 52, 55, 60], chimes: [72, 76, 79, 69] },   // Am7
+                { pad: [41, 48, 52, 57], chimes: [69, 72, 77, 81] },   // Fmaj7
+                { pad: [43, 50, 55, 59], chimes: [71, 74, 79, 74] }    // G6
             ],
             hz: (m) => 440 * Math.pow(2, (m - 69) / 12),
             ensure: function() {
@@ -323,40 +333,44 @@
                 if (!this.ctx || this.master) return;
                 const c = this.ctx;
                 this.master = c.createGain(); this.master.gain.value = 0;
-                const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.4;
-                const delay = c.createDelay(1.0); delay.delayTime.value = 0.34;
-                const fb = c.createGain(); fb.gain.value = 0.28;
-                const wet = c.createGain(); wet.gain.value = 0.22;
+                const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1350; lp.Q.value = 0.35;
+                const delay = c.createDelay(1.2); delay.delayTime.value = 0.48;
+                const fb = c.createGain(); fb.gain.value = 0.34;
+                const wet = c.createGain(); wet.gain.value = 0.28;
                 this.master.connect(lp); lp.connect(c.destination);
                 lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(c.destination);
             },
-            voice: function(midi, t, dur, type, vol, attack) {
+            voice: function(midi, t, dur, type, vol, attack, detune = 0) {
                 const c = this.ctx, o = c.createOscillator(), g = c.createGain();
                 o.type = type; o.frequency.value = this.hz(midi);
+                if (detune) o.detune.value = detune;
                 o.connect(g); g.connect(this.master);
                 g.gain.setValueAtTime(0.0001, t);
                 g.gain.exponentialRampToValueAtTime(vol, t + attack);
                 g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-                o.start(t); o.stop(t + dur + 0.05);
+                o.start(t); o.stop(t + dur + 0.08);
             },
             scheduleBar: function(t) {
                 const ch = this.PROG[this.bar % this.PROG.length];
-                // pad cálido
-                ch.pad.forEach((m, i) => { this.voice(m, t, this.BAR + 0.6, 'sine', 0.05, 1.1); if (i === 0) this.voice(m, t, this.BAR + 0.6, 'triangle', 0.018, 1.2); });
-                // bajo suave
-                this.voice(ch.pad[0] - 12, t, this.BAR * 0.9, 'sine', 0.07, 0.25);
-                // arpegio tipo piano eléctrico / marimba
-                const step = this.BAR / 6;
-                ch.arp.forEach((m, i) => {
-                    const tt = t + i * step + (i % 2 ? 0.03 : 0);
-                    this.voice(m, tt, 1.25, 'triangle', 0.055, 0.015);
-                    this.voice(m + 12, tt, 0.45, 'sine', 0.012, 0.01);
+                // Colchón ambiental cálido y envolvente
+                ch.pad.forEach((m, i) => {
+                    this.voice(m, t, this.BAR + 1.4, 'sine', 0.042, 1.8, i % 2 ? 3 : -3);
+                    if (i === 0) this.voice(m, t, this.BAR + 1.4, 'triangle', 0.012, 2.0);
+                });
+                // Sub-bajo muy suave
+                this.voice(ch.pad[0] - 12, t, this.BAR + 0.8, 'sine', 0.048, 1.2);
+                // Destellos armónicos suaves y espaciados
+                const step = this.BAR / 4;
+                ch.chimes.forEach((m, i) => {
+                    const tt = t + i * step + 0.35;
+                    this.voice(m, tt, 2.2, 'sine', 0.028, 0.14);
+                    this.voice(m + 12, tt, 1.1, 'sine', 0.008, 0.08);
                 });
                 this.bar++;
             },
             tick: function() {
                 if (!this.playing) return;
-                while (this.nextBar < this.ctx.currentTime + 0.5) { this.scheduleBar(this.nextBar); this.nextBar += this.BAR; }
+                while (this.nextBar < this.ctx.currentTime + 0.6) { this.scheduleBar(this.nextBar); this.nextBar += this.BAR; }
             },
             start: function() {
                 this.ensure(); if (!this.ctx) return false;
@@ -365,10 +379,10 @@
                 this.playing = true;
                 const now = this.ctx.currentTime;
                 this.master.gain.cancelScheduledValues(now); this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), now);
-                this.master.gain.linearRampToValueAtTime(0.5, now + 2.5);
-                this.nextBar = now + 0.08;
+                this.master.gain.linearRampToValueAtTime(0.36, now + 2.8);
+                this.nextBar = now + 0.1;
                 this.tick();
-                clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 200);
+                clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 250);
                 return true;
             },
             pause: function() {
@@ -377,7 +391,7 @@
                 if (this.master) {
                     const now = this.ctx.currentTime;
                     this.master.gain.cancelScheduledValues(now); this.master.gain.setValueAtTime(this.master.gain.value, now);
-                    this.master.gain.linearRampToValueAtTime(0.0001, now + 0.7);
+                    this.master.gain.linearRampToValueAtTime(0.0001, now + 0.8);
                 }
             }
         };
@@ -386,6 +400,322 @@
             const kick = () => { if (MusicEngine.enabled && !MusicEngine.playing) MusicEngine.start(); window.removeEventListener('pointerdown', kick); window.removeEventListener('keydown', kick); window.removeEventListener('touchstart', kick); };
             window.addEventListener('pointerdown', kick); window.addEventListener('keydown', kick); window.addEventListener('touchstart', kick);
         }
+
+        // =========================================================================
+        // 2c. PIZARRA DIGITAL OPCIONAL (Bloque Izquierdo 40% · Referencia Plantilla TuProfe20)
+        // Aparece/desaparece con un clic sin perder los trazos. Incluye lápiz suave,
+        // resaltador con disipación a los 2 s, rectas con Shift, colores, grosor variable
+        // y cuadrícula con opacidad 0.10.
+        // =========================================================================
+        const PEN_COLORS = [
+            { name: 'Rojo', hex: '#ef4444' },
+            { name: 'Azul', hex: '#2563eb' },
+            { name: 'Verde', hex: '#16a34a' },
+            { name: 'Negro', hex: '#0f172a' },
+            { name: 'Magenta', hex: '#ff2e93' },
+            { name: 'Naranja', hex: '#f97316' },
+            { name: 'Amarillo', hex: '#facc15' }
+        ];
+
+        const WhiteboardPanel = memo(({ isOpen, onClose }) => {
+            const canvasRef = useRef(null);
+            const highlightRef = useRef(null);
+            const highlightStrokes = useRef([]);
+            const highlightFrame = useRef(null);
+            const [tool, setTool] = useState('pen');
+            const [color, setColor] = useState('#2563eb');
+            const [penWidth, setPenWidth] = useState(4);
+            const [highlightWidth, setHighlightWidth] = useState(26);
+            const [eraserWidth, setEraserWidth] = useState(32);
+            const pts = useRef([]);
+            const snap = useRef(null);
+            const pid = useRef(null);
+            const hist = useRef([]);
+            const shiftLine = useRef(false);
+
+            useEffect(() => {
+                const cv = canvasRef.current; if (!cv) return;
+                let raf = null;
+                const fit = () => {
+                    if (raf) cancelAnimationFrame(raf);
+                    raf = requestAnimationFrame(() => {
+                        const w = Math.floor(cv.clientWidth), h = Math.floor(cv.clientHeight);
+                        if (w <= 0 || h <= 0 || (cv.width === w && cv.height === h)) return;
+                        let copy = null;
+                        if (cv.width > 0 && cv.height > 0) {
+                            copy = document.createElement('canvas');
+                            copy.width = cv.width; copy.height = cv.height;
+                            copy.getContext('2d').drawImage(cv, 0, 0);
+                        }
+                        cv.width = w; cv.height = h;
+                        const hl = highlightRef.current;
+                        if (hl) { hl.width = w; hl.height = h; highlightStrokes.current = []; }
+                        if (copy) cv.getContext('2d').drawImage(copy, 0, 0, copy.width, copy.height, 0, 0, w, h);
+                        hist.current = [];
+                    });
+                };
+                const ro = new ResizeObserver(fit); ro.observe(cv); fit();
+                return () => { if (raf) cancelAnimationFrame(raf); ro.disconnect(); };
+            }, [isOpen]);
+
+            // Shift: convierte el trazo activo en recta horizontal, vertical o diagonal de 45°
+            const straightPoints = (raw) => {
+                if (raw.length < 2) return raw;
+                const a = raw[0], b = raw[raw.length - 1];
+                const dx = b.x - a.x, dy = b.y - a.y;
+                const distance = Math.hypot(dx, dy);
+                const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+                return [a, { x: a.x + distance * Math.cos(angle), y: a.y + distance * Math.sin(angle) }];
+            };
+
+            // Resaltador temporal independiente: se desvanece y desaparece a los 2 segundos
+            const drawHighlights = useCallback(() => {
+                const cv = highlightRef.current;
+                if (!cv) return;
+                const ctx = cv.getContext('2d');
+                const now = performance.now();
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                highlightStrokes.current = highlightStrokes.current.filter(s => s.endedAt === null || now - s.endedAt < 2000);
+                highlightStrokes.current.forEach(s => {
+                    const elapsed = s.endedAt === null ? 0 : now - s.endedAt;
+                    const fade = s.endedAt === null ? 1 : Math.min(1, Math.max(0, (2000 - elapsed) / 400));
+                    const p = s.endedAt === null && s.straight ? straightPoints(s.points) : s.points;
+                    if (!p.length) return;
+                    ctx.save();
+                    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                    ctx.globalAlpha = 0.45 * fade;
+                    ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = s.width;
+                    ctx.beginPath();
+                    if (p.length === 1) { ctx.arc(p[0].x, p[0].y, s.width / 2, 0, Math.PI * 2); ctx.fill(); }
+                    else {
+                        ctx.moveTo(p[0].x, p[0].y);
+                        for (let i = 1; i < p.length - 1; i++) {
+                            ctx.quadraticCurveTo(p[i].x, p[i].y, (p[i].x + p[i + 1].x) / 2, (p[i].y + p[i + 1].y) / 2);
+                        }
+                        ctx.lineTo(p[p.length - 1].x, p[p.length - 1].y);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+                highlightFrame.current = highlightStrokes.current.length ? requestAnimationFrame(drawHighlights) : null;
+            }, []);
+
+            const startHighlightAnimation = useCallback(() => {
+                if (highlightFrame.current === null) highlightFrame.current = requestAnimationFrame(drawHighlights);
+            }, [drawHighlights]);
+
+            useEffect(() => () => { if (highlightFrame.current !== null) cancelAnimationFrame(highlightFrame.current); }, []);
+
+            const renderStroke = useCallback(() => {
+                if (tool === 'hl') { startHighlightAnimation(); return; }
+                const cv = canvasRef.current; if (!cv || !snap.current) return;
+                const ctx = cv.getContext('2d');
+                const p = shiftLine.current ? straightPoints(pts.current) : pts.current;
+                ctx.putImageData(snap.current, 0, 0);
+                ctx.save();
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                if (tool === 'eraser') {
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.strokeStyle = 'rgba(0,0,0,1)'; ctx.fillStyle = 'rgba(0,0,0,1)';
+                    ctx.lineWidth = eraserWidth;
+                } else {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.strokeStyle = color; ctx.fillStyle = color;
+                    ctx.lineWidth = penWidth;
+                }
+                ctx.beginPath();
+                if (p.length === 1) { ctx.arc(p[0].x, p[0].y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); }
+                else {
+                    ctx.moveTo(p[0].x, p[0].y);
+                    for (let i = 1; i < p.length - 1; i++) {
+                        ctx.quadraticCurveTo(p[i].x, p[i].y, (p[i].x + p[i + 1].x) / 2, (p[i].y + p[i + 1].y) / 2);
+                    }
+                    ctx.lineTo(p[p.length - 1].x, p[p.length - 1].y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }, [tool, color, penWidth, eraserWidth, startHighlightAnimation]);
+
+            const pos = (e) => {
+                const r = canvasRef.current.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            };
+
+            const down = (e) => {
+                if (pid.current !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                const cv = canvasRef.current, ctx = cv.getContext('2d');
+                const img = tool === 'hl' ? null : ctx.getImageData(0, 0, cv.width, cv.height);
+                if (img) { hist.current.push(img); if (hist.current.length > 30) hist.current.shift(); }
+                snap.current = img; pts.current = [pos(e)]; pid.current = e.pointerId;
+                shiftLine.current = (tool === 'pen' || tool === 'hl') && e.shiftKey;
+                if (tool === 'hl') {
+                    highlightStrokes.current.push({
+                        points: pts.current,
+                        color: color === '#0f172a' ? '#facc15' : color,
+                        width: highlightWidth,
+                        straight: shiftLine.current,
+                        endedAt: null
+                    });
+                }
+                cv.setPointerCapture(e.pointerId);
+                renderStroke();
+            };
+
+            const move = (e) => {
+                if (pid.current !== e.pointerId) return;
+                const evs = e.nativeEvent?.getCoalescedEvents?.() || [];
+                (evs.length ? evs : [e]).forEach(s => pts.current.push(pos(s)));
+                shiftLine.current = (tool === 'pen' || tool === 'hl') && e.shiftKey;
+                if (tool === 'hl') {
+                    const active = highlightStrokes.current[highlightStrokes.current.length - 1];
+                    if (active && active.endedAt === null) active.straight = shiftLine.current;
+                }
+                renderStroke();
+            };
+
+            const up = (e) => {
+                if (pid.current === null) return;
+                const cv = canvasRef.current;
+                if (cv && cv.hasPointerCapture(pid.current)) cv.releasePointerCapture(pid.current);
+                if (tool === 'pen') { shiftLine.current = e.shiftKey; renderStroke(); }
+                if (tool === 'hl') {
+                    const current = highlightStrokes.current[highlightStrokes.current.length - 1];
+                    if (current && current.endedAt === null) {
+                        current.straight = (e.type === 'pointercancel' || e.type === 'lostpointercapture') ? shiftLine.current : e.shiftKey;
+                        if (current.straight) current.points = straightPoints(current.points);
+                        current.straight = false;
+                        current.endedAt = performance.now();
+                    }
+                    startHighlightAnimation();
+                }
+                pid.current = null;
+                shiftLine.current = false;
+            };
+
+            useEffect(() => {
+                if (!isOpen || (tool !== 'pen' && tool !== 'hl')) return;
+                const onShift = (e) => {
+                    if (e.key !== 'Shift' || pid.current === null) return;
+                    shiftLine.current = e.type === 'keydown';
+                    if (tool === 'hl') {
+                        const active = highlightStrokes.current[highlightStrokes.current.length - 1];
+                        if (active && active.endedAt === null) active.straight = shiftLine.current;
+                    }
+                    renderStroke();
+                };
+                window.addEventListener('keydown', onShift);
+                window.addEventListener('keyup', onShift);
+                return () => {
+                    window.removeEventListener('keydown', onShift);
+                    window.removeEventListener('keyup', onShift);
+                };
+            }, [isOpen, tool, renderStroke]);
+
+            const undo = useCallback(() => {
+                const cv = canvasRef.current; if (!cv || !hist.current.length) return;
+                sfx('pop-reverse');
+                cv.getContext('2d').putImageData(hist.current.pop(), 0, 0);
+            }, []);
+
+            const clear = useCallback(() => {
+                sfx('swoosh');
+                const cv = canvasRef.current; if (!cv) return;
+                const ctx = cv.getContext('2d');
+                hist.current.push(ctx.getImageData(0, 0, cv.width, cv.height));
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                highlightStrokes.current = [];
+                if (highlightRef.current) highlightRef.current.getContext('2d').clearRect(0, 0, highlightRef.current.width, highlightRef.current.height);
+            }, []);
+
+            useEffect(() => {
+                if (!isOpen) return;
+                const k = (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                        e.preventDefault();
+                        undo();
+                    }
+                };
+                window.addEventListener('keydown', k);
+                return () => window.removeEventListener('keydown', k);
+            }, [isOpen, undo]);
+
+            const activeWidth = tool === 'pen' ? penWidth : tool === 'hl' ? highlightWidth : eraserWidth;
+            const setActiveWidth = (val) => {
+                if (tool === 'pen') setPenWidth(val);
+                else if (tool === 'hl') setHighlightWidth(val);
+                else setEraserWidth(val);
+            };
+            const widthMin = tool === 'pen' ? 2 : tool === 'hl' ? 10 : 12;
+            const widthMax = tool === 'pen' ? 20 : tool === 'hl' ? 56 : 64;
+            const tb = (on, extra = '') => `!min-h-[34px] !min-w-[34px] px-2 py-1 rounded-xl font-black text-xs border-2 border-b-[3px] active:border-b-2 transition-all flex items-center justify-center gap-1 ${on ? extra : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`;
+
+            return (
+                <section className={`wb-pane bg-white text-slate-800 ${isOpen ? '' : 'wb-hidden'}`} aria-label="Pizarra de desarrollo" aria-hidden={!isOpen}>
+                    {/* Barra de herramientas fija arriba: nunca tapa el área de escritura ni los trucos */}
+                    <div className="shrink-0 bg-gradient-to-r from-[#1b0a52] via-[#26116e] to-[#1b0a52] px-2 py-1.5 border-b-[3px] border-[#00f0ff]/60 flex flex-col gap-1.5" role="toolbar" aria-label="Herramientas de pizarra">
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                            <div className="flex flex-wrap items-center gap-1">
+                                <button type="button" onClick={() => { sfx('pop'); setTool('pen'); }} aria-pressed={tool === 'pen'} title="Lápiz suave (mantén Shift para líneas rectas)" className={tb(tool === 'pen', 'bg-indigo-500 text-white border-indigo-800 shadow-[0_0_10px_rgba(99,102,241,0.7)]')}>
+                                    ✏️ <span>Lápiz</span>
+                                </button>
+                                <button type="button" onClick={() => { sfx('pop'); setTool('hl'); }} aria-pressed={tool === 'hl'} title="Resaltador (se disipa a los 2 s · Shift para rectas)" className={tb(tool === 'hl', 'bg-yellow-300 text-slate-900 border-yellow-600 shadow-[0_0_10px_rgba(250,204,21,0.7)]')}>
+                                    🖍️ <span>Resaltador</span>
+                                </button>
+                                <button type="button" onClick={() => { sfx('pop'); setTool('eraser'); }} aria-pressed={tool === 'eraser'} title="Borrador" className={tb(tool === 'eraser', 'bg-pink-500 text-white border-pink-800 shadow-[0_0_10px_rgba(236,72,153,0.7)]')}>
+                                    🧽 <span className="hidden xl:inline">Borrador</span>
+                                </button>
+                                <button type="button" onClick={undo} title="Deshacer (Ctrl+Z)" aria-label="Deshacer" className={tb(false)}>↩️</button>
+                                <button type="button" onClick={clear} title="Limpiar pizarra" className={tb(false) + ' !text-rose-600 !border-rose-300'}>
+                                    🗑️ <span className="hidden xl:inline">Limpiar</span>
+                                </button>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <span className="text-[10px] font-black uppercase tracking-wider text-cyan-200/90 bg-white/10 px-2 py-0.5 rounded-lg border border-white/20 hidden sm:inline-block" title="Mantén presionada la tecla Shift mientras trazas">
+                                    ⇧ Shift: rectas
+                                </span>
+                                <button type="button" onClick={onClose} title="Ocultar pizarra" aria-label="Ocultar pizarra"
+                                    className="!min-h-[30px] !min-w-[30px] px-2 py-0.5 rounded-lg bg-white/15 hover:bg-rose-500/80 text-white border border-white/30 font-black text-xs transition-all">
+                                    ✕
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            {/* Paleta de colores */}
+                            <div className="flex items-center gap-1">
+                                {PEN_COLORS.map(c => (
+                                    <button key={c.hex} type="button" onClick={() => { sfx('pop'); setColor(c.hex); if (tool === 'eraser') setTool('pen'); }} title={c.name} aria-label={'Color ' + c.name}
+                                        className={`!min-w-[26px] !min-h-[26px] w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 transition-transform ${color === c.hex && tool !== 'eraser' ? 'border-white ring-2 ring-[#00f0ff] scale-110' : 'border-white/40 hover:scale-105'}`}
+                                        style={{ background: c.hex }} />
+                                ))}
+                            </div>
+                            {/* Control de grosor */}
+                            <div className="flex items-center gap-1.5 bg-white/95 px-2 py-0.5 rounded-xl border border-indigo-200 text-slate-800">
+                                <label htmlFor="wb-width" className="text-[11px] font-black whitespace-nowrap">
+                                    {tool === 'pen' ? 'Lápiz' : tool === 'hl' ? 'Resalt.' : 'Borr.'}
+                                </label>
+                                <input id="wb-width" type="range" min={widthMin} max={widthMax} step="1" value={activeWidth}
+                                    onChange={(e) => setActiveWidth(Number(e.target.value))}
+                                    className="w-16 sm:w-20 accent-indigo-600 cursor-pointer" />
+                                <span className="text-[11px] font-black tabular-nums min-w-[2rem] text-right">{activeWidth}px</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Lienzo con cuadrícula con opacidad 0.10 */}
+                    <div className="relative flex-1 min-h-0 w-full wb-grid overflow-hidden">
+                        <div className="absolute bottom-1.5 left-2 pointer-events-none select-none text-[10px] font-black uppercase tracking-widest text-slate-400/75 z-[1]">
+                            Pizarra · TuProfe20
+                        </div>
+                        <canvas ref={highlightRef} aria-hidden="true"
+                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 10, pointerEvents: 'none' }} />
+                        <canvas ref={canvasRef} aria-label="Lienzo de pizarra"
+                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 20, touchAction: 'none', cursor: tool === 'eraser' ? 'cell' : 'crosshair' }}
+                            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} />
+                    </div>
+                </section>
+            );
+        });
 
         // =========================================================================
         // 3. KATEX: fórmulas + texto enriquecido con $…$ y **…**
@@ -1418,7 +1748,7 @@
           <button onClick={onToggle} data-music={on ? 'on' : 'off'} title={on ? 'Pausar música de fondo' : 'Activar música de fondo'} aria-pressed={on}
             className={'flex items-center justify-center gap-1.5 px-2.5 sm:px-3 rounded-2xl border-2 backdrop-blur-md font-black transition-all active:scale-95 ' + (on ? 'bg-gradient-to-r from-[#b14bff] to-[#ff3df2] border-[#ffb3f8] text-white shadow-[0_0_18px_rgba(255,61,242,0.6)]' : 'bg-white/10 border-white/35 text-white/80 hover:bg-white/20')}>
             <span className="text-lg sm:text-xl leading-none">🎵</span>
-            {!compact && <span className="hidden md:inline text-sm sm:text-base">Música</span>}
+            {!compact && <span className="hidden md:inline text-sm sm:text-base">Ambiente</span>}
             {on ? <span className="music-bars hidden sm:inline-flex"><i /><i /><i /></span> : <span className="hidden sm:inline text-xs">✕</span>}
           </button>
         );
@@ -1510,6 +1840,7 @@
           const [showPointsAnim, setShowPointsAnim] = useState(false);
           const [playing, setPlaying] = useState(false);
           const [why, setWhy] = useState(false);
+          const [showBoard, setShowBoard] = useState(false);
           const [done, setDone] = useState({});
           const [confettiEl, fireConfetti] = useConfetti();
 
@@ -1585,6 +1916,7 @@
           useEffect(() => {
             if (!isPracticeMode) return;
             const onKey = (e) => {
+              if (e.target && e.target.tagName === 'INPUT') return;
               if (/^[0-9]$/.test(e.key)) { if (feedbackStatus !== 'success') { setUserAnswer(v => (v + e.key).slice(0, 7)); setFeedbackStatus(null); } }
               else if (e.key === 'Backspace') { if (feedbackStatus !== 'success') setUserAnswer(v => v.slice(0, -1)); }
               else if (e.key === 'Enter') { if (feedbackStatus === 'success') nextPractice(); else checkAnswer(); }
@@ -1646,7 +1978,7 @@
               {confettiEl}
 
               {/* Barra superior */}
-              <div className="shrink-0 relative z-10 w-full max-w-[1600px] mx-auto flex items-center justify-between gap-2 py-2 safe-x safe-t">
+              <div className="shrink-0 relative z-10 w-full max-w-[1800px] mx-auto flex items-center justify-between gap-2 py-2 safe-x safe-t">
                 <button onClick={goHome} className="flex items-center justify-center w-12 h-12 sm:w-auto sm:px-4 rounded-2xl bg-white/10 border-2 border-white/35 backdrop-blur-md text-white font-black hover:bg-white/20 transition-all active:scale-95">
                   <Home className="w-6 h-6 sm:mr-2" /><span className="hidden sm:inline text-base">Inicio</span>
                 </button>
@@ -1694,7 +2026,7 @@
               )}
 
               {/* Selector de ejemplos 1–10 / retos */}
-              <div className="shrink-0 relative z-10 w-full max-w-[1600px] mx-auto flex items-center gap-2 pb-2 safe-x">
+              <div className="shrink-0 relative z-10 w-full max-w-[1800px] mx-auto flex items-center gap-2 pb-2 safe-x">
                 {!isPracticeMode ? (
                   <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1">
                     <span className="shrink-0 text-xs sm:text-sm font-black uppercase tracking-widest text-cyan-200 mr-1 hidden sm:inline">Ejemplos</span>
@@ -1710,44 +2042,57 @@
                     ))}
                   </div>
                 )}
+                <BigBtn kind={showBoard ? 'good' : 'ghost'} onClick={() => { AudioController.init(); sfx('swoosh'); setShowBoard(b => !b); }} aria-pressed={showBoard} title={showBoard ? 'Ocultar pizarra lateral' : 'Abrir pizarra lateral (40%)'} className="shrink-0 text-sm sm:text-base">
+                  <span>{showBoard ? '✕' : '✏️'}</span>
+                  <span className="hidden sm:inline">{showBoard ? 'Ocultar Pizarra' : 'Pizarra'}</span>
+                  <span className="sm:hidden">{showBoard ? 'Ocultar' : 'Pizarra'}</span>
+                </BigBtn>
                 <BigBtn kind={isPracticeMode ? 'lime' : 'violet'} onClick={togglePracticeMode} className="shrink-0 text-sm sm:text-base">
                   {isPracticeMode ? <><RotateCcw className="w-5 h-5" /> <span className="hidden sm:inline">Volver a Ejemplos</span><span className="sm:hidden">Volver</span></>
                     : <><Target className="w-5 h-5" /> <span className="hidden sm:inline">¡A practicar!</span><span className="sm:hidden">Practicar</span></>}
                 </BigBtn>
               </div>
 
-              {/* Marco con fondo dinámico: todo visual y centrado */}
-              <div className="lab-main relative z-10 w-full max-w-[1700px] mx-auto safe-x pb-2">
+              {/* Marco principal: 100% Trucos por defecto, o 40% Pizarra (izquierda) + 60% Trucos (derecha) al activarla */}
+              <div className="lab-main relative z-10 w-full max-w-[1800px] mx-auto safe-x pb-2">
                 <div className="stage frame-neon flex flex-col">
                   <div className="frame-inner">
-                    <DynBg />
-                    <div className="stage3 relative">
-                      {!isPracticeMode && step === maxSteps && (
-                        <div className="absolute top-2.5 right-2.5 bg-gradient-to-r from-[#ffe600] to-[#ff9100] text-slate-900 font-black px-3 py-1.5 rounded-xl animate-bounce shadow-lg border-2 border-white flex items-center gap-1.5 text-base sm:text-lg z-30">
-                          <Star fill="currentColor" className="w-5 h-5" /> ¡Súper!
-                        </div>
-                      )}
-                      <div className="absolute top-2.5 left-2.5 z-30 px-2.5 py-1 rounded-xl text-white font-black text-xs sm:text-sm shadow-[0_0_14px_rgba(0,0,0,0.4)] border-2 border-white/50" style={{ background: 'linear-gradient(135deg, ' + trick.c1 + ', ' + trick.c2 + ')' }}>
-                        {isPracticeMode ? 'Reto ' + (practiceIndex + 1) + '/10' : 'Ejemplo ' + (exIndex + 1) + '/10'}
-                      </div>
-                      <div className="absolute inset-0 z-10">
-                        {isPracticeMode
-                          ? <PracticeScene m={m} value={userAnswer} setValue={(f) => { setUserAnswer(f); setFeedbackStatus(null); }} status={feedbackStatus} showPoints={showPointsAnim} onCheck={checkAnswer} />
-                          : <Scene m={m} step={step} onTap={tapScene} />}
-                      </div>
-                    </div>
+                    <div className={`lab-split ${showBoard ? 'has-wb' : ''}`}>
+                      {/* BLOQUE IZQUIERDO OPCIONAL (40%): Pizarra interactiva */}
+                      <WhiteboardPanel isOpen={showBoard} onClose={() => { sfx('swoosh'); setShowBoard(false); }} />
 
-                    {/* Barra compacta de guía con la mascota */}
-                    <div className="relative z-20 shrink-0 border-t-[3px] border-[#ff3df2]/50 bg-[#0a0322]/70 backdrop-blur-md px-2 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2 sm:gap-3">
-                      <div className="shrink-0"><RobotAssistant step={isPracticeMode ? (feedbackStatus === 'success' ? 1 : 0) : step} maxSteps={isPracticeMode ? 1 : maxSteps} isHighlighting={isPracticeMode && feedbackStatus === 'error'} small /></div>
-                      <div key={isPracticeMode ? 'p' + feedbackStatus : 'e' + step + '-' + exIndex} className="relative flex-1 min-w-0 animate-slideInRight bg-white text-slate-800 rounded-2xl rounded-bl-sm px-3 sm:px-4 py-1.5 font-bold text-[clamp(0.9rem,1.2vw,1.3rem)] leading-snug border-[3px] border-[#00f0ff] shadow-[0_0_22px_rgba(0,240,255,0.4)]">
-                        <Tx text={explanation} />
+                      {/* BLOQUE DERECHO (60% con pizarra, 100% sin pizarra): Animación de los 9 trucos */}
+                      <div className="tricks-pane">
+                        <div className="stage3 relative">
+                          <DynBg />
+                          {!isPracticeMode && step === maxSteps && (
+                            <div className="absolute top-2.5 right-2.5 bg-gradient-to-r from-[#ffe600] to-[#ff9100] text-slate-900 font-black px-3 py-1.5 rounded-xl animate-bounce shadow-lg border-2 border-white flex items-center gap-1.5 text-base sm:text-lg z-30">
+                              <Star fill="currentColor" className="w-5 h-5" /> ¡Súper!
+                            </div>
+                          )}
+                          <div className="absolute top-2.5 left-2.5 z-30 px-2.5 py-1 rounded-xl text-white font-black text-xs sm:text-sm shadow-[0_0_14px_rgba(0,0,0,0.4)] border-2 border-white/50" style={{ background: 'linear-gradient(135deg, ' + trick.c1 + ', ' + trick.c2 + ')' }}>
+                            {isPracticeMode ? 'Reto ' + (practiceIndex + 1) + '/10' : 'Ejemplo ' + (exIndex + 1) + '/10'}
+                          </div>
+                          <div className="absolute inset-0 z-10">
+                            {isPracticeMode
+                              ? <PracticeScene m={m} value={userAnswer} setValue={(f) => { setUserAnswer(f); setFeedbackStatus(null); }} status={feedbackStatus} showPoints={showPointsAnim} onCheck={checkAnswer} />
+                              : <Scene m={m} step={step} onTap={tapScene} />}
+                          </div>
+                        </div>
+
+                        {/* Barra compacta de guía con la mascota */}
+                        <div className="relative z-20 shrink-0 border-t-[3px] border-[#ff3df2]/50 bg-[#0a0322]/85 backdrop-blur-md px-2 sm:px-3 py-1.5 sm:py-2 flex items-center gap-2 sm:gap-3">
+                          <div className="shrink-0"><RobotAssistant step={isPracticeMode ? (feedbackStatus === 'success' ? 1 : 0) : step} maxSteps={isPracticeMode ? 1 : maxSteps} isHighlighting={isPracticeMode && feedbackStatus === 'error'} small /></div>
+                          <div key={isPracticeMode ? 'p' + feedbackStatus : 'e' + step + '-' + exIndex} className="relative flex-1 min-w-0 animate-slideInRight bg-white text-slate-800 rounded-2xl rounded-bl-sm px-3 sm:px-4 py-1.5 font-bold text-[clamp(0.85rem,1.1vw,1.2rem)] leading-snug border-[3px] border-[#00f0ff] shadow-[0_0_22px_rgba(0,240,255,0.4)]">
+                            <Tx text={explanation} />
+                          </div>
+                          {!isPracticeMode && (
+                            <button onClick={() => { sfx('tap'); setWhy(true); }} title="¿Por qué funciona?" className="shrink-0 px-2.5 sm:px-3 rounded-xl border-2 font-black text-xs sm:text-sm flex items-center gap-1 bg-[#ffe600] border-[#c68400] text-slate-900 hover:brightness-105 active:scale-95">
+                              <Lightbulb className="w-5 h-5" /> <span className="hidden xl:inline">¿Por qué funciona?</span><span className="xl:hidden">¿Por qué?</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      {!isPracticeMode && (
-                        <button onClick={() => { sfx('tap'); setWhy(true); }} title="¿Por qué funciona?" className="shrink-0 px-2.5 sm:px-3 rounded-xl border-2 font-black text-xs sm:text-base flex items-center gap-1 bg-[#ffe600] border-[#c68400] text-slate-900 hover:brightness-105 active:scale-95">
-                          <Lightbulb className="w-5 h-5" /> <span className="hidden sm:inline">¿Por qué funciona?</span><span className="sm:hidden">¿Por qué?</span>
-                        </button>
-                      )}
                     </div>
                   </div>
 
