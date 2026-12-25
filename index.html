@@ -108,7 +108,7 @@
 
         /* ---------- Disposición opcional: 100% Trucos o 40% Pizarra (izquierda) / 60% Trucos (derecha) ---------- */
         .lab-split { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; width: 100%; }
-        .wb-pane { flex: 0 0 auto; width: 100%; min-height: 22rem; display: flex; flex-direction: column; position: relative; min-width: 0; border-bottom: 3px solid rgba(0, 240, 255, 0.55); }
+        .wb-pane { flex: 0 0 auto; width: 100%; min-height: 30rem; display: flex; flex-direction: column; position: relative; min-width: 0; border-bottom: 3px solid rgba(0, 240, 255, 0.55); }
         .wb-pane.wb-hidden { display: none !important; }
         .tricks-pane { flex: 1 1 auto; width: 100%; min-height: clamp(20rem, 68vw, 28rem); display: flex; flex-direction: column; position: relative; min-width: 0; }
         @media (min-width: 1024px), (orientation: landscape) and (min-width: 640px) {
@@ -117,6 +117,12 @@
             .lab-split.has-wb .tricks-pane { flex: 0 0 60%; width: 60%; max-width: 60%; min-height: 0; }
             .lab-split:not(.has-wb) .tricks-pane { flex: 1 1 100%; width: 100%; max-width: 100%; min-height: 0; }
         }
+        /* Navegación inferior compacta, mantiene objetivos táctiles de 44px. */
+        .step-nav { padding-top: 3px !important; padding-bottom: max(3px, env(safe-area-inset-bottom)) !important; gap: 5px !important; border-top-width: 2px !important; }
+        .step-nav > button { min-height: 44px !important; height: 44px !important; padding-top: 2px !important; padding-bottom: 2px !important; font-size: clamp(.9rem,1.5vw,1.2rem) !important; border-bottom-width: 3px !important; border-radius: 10px !important; }
+        .step-nav > button svg { width: 22px !important; height: 22px !important; }
+        .step-nav > div[aria-label] { gap: 3px !important; }
+        .step-nav > div[aria-label] button { padding: 2px !important; width: 15px !important; height: 15px !important; }
         /* Ajuste de tipografía cuando la pizarra está visible */
         .lab-split.has-wb .eq-line { font-size: clamp(1.5rem, min(6.0vw, 9.8vh), 5.2rem); }
         .lab-split.has-wb .vtag { font-size: clamp(0.76rem, min(1.75vw, 2.4vh), 1.45rem); }
@@ -420,112 +426,46 @@
         const WhiteboardPanel = memo(({ isOpen, onClose }) => {
             const canvasRef = useRef(null);
             const highlightRef = useRef(null);
+            const baseRef = useRef(null);
+            const boardSize = useRef({w: 0, h: 0, dpr: 1});
+            const strokes = useRef([]);
+            const history = useRef([]);
+            const selected = useRef(new Set());
+            const [selectionCount, setSelectionCount] = useState(0);
+            const active = useRef(null);
+            const pid = useRef(null);
+            const drag = useRef(null);
+            const frame = useRef(null);
             const highlightStrokes = useRef([]);
             const highlightFrame = useRef(null);
+            const nextId = useRef(0);
             const [tool, setTool] = useState('pen');
             const [color, setColor] = useState('#2563eb');
             const [penWidth, setPenWidth] = useState(4);
             const [highlightWidth, setHighlightWidth] = useState(26);
             const [eraserWidth, setEraserWidth] = useState(32);
-            const pts = useRef([]);
-            const snap = useRef(null);
-            const pid = useRef(null);
-            const hist = useRef([]);
-            const shiftLine = useRef(false);
 
-            useEffect(() => {
-                const cv = canvasRef.current; if (!cv) return;
-                let raf = null;
-                const fit = () => {
-                    if (raf) cancelAnimationFrame(raf);
-                    raf = requestAnimationFrame(() => {
-                        const w = Math.floor(cv.clientWidth), h = Math.floor(cv.clientHeight);
-                        if (w <= 0 || h <= 0 || (cv.width === w && cv.height === h)) return;
-                        let copy = null;
-                        if (cv.width > 0 && cv.height > 0) {
-                            copy = document.createElement('canvas');
-                            copy.width = cv.width; copy.height = cv.height;
-                            copy.getContext('2d').drawImage(cv, 0, 0);
-                        }
-                        cv.width = w; cv.height = h;
-                        const hl = highlightRef.current;
-                        if (hl) { hl.width = w; hl.height = h; highlightStrokes.current = []; }
-                        if (copy) cv.getContext('2d').drawImage(copy, 0, 0, copy.width, copy.height, 0, 0, w, h);
-                        hist.current = [];
-                    });
-                };
-                const ro = new ResizeObserver(fit); ro.observe(cv); fit();
-                return () => { if (raf) cancelAnimationFrame(raf); ro.disconnect(); };
-            }, [isOpen]);
-
-            // Shift: convierte el trazo activo en recta horizontal, vertical o diagonal de 45°
             const straightPoints = (raw) => {
                 if (raw.length < 2) return raw;
                 const a = raw[0], b = raw[raw.length - 1];
-                const dx = b.x - a.x, dy = b.y - a.y;
-                const distance = Math.hypot(dx, dy);
-                const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
-                return [a, { x: a.x + distance * Math.cos(angle), y: a.y + distance * Math.sin(angle) }];
+                const d = Math.hypot(b.x - a.x, b.y - a.y);
+                const angle = Math.round(Math.atan2(b.y - a.y, b.x - a.x) / (Math.PI / 4)) * (Math.PI / 4);
+                return [a, { x: a.x + d * Math.cos(angle), y: a.y + d * Math.sin(angle) }];
             };
-
-            // Resaltador temporal independiente: se desvanece y desaparece a los 2 segundos
-            const drawHighlights = useCallback(() => {
-                const cv = highlightRef.current;
-                if (!cv) return;
-                const ctx = cv.getContext('2d');
-                const now = performance.now();
-                ctx.clearRect(0, 0, cv.width, cv.height);
-                highlightStrokes.current = highlightStrokes.current.filter(s => s.endedAt === null || now - s.endedAt < 2000);
-                highlightStrokes.current.forEach(s => {
-                    const elapsed = s.endedAt === null ? 0 : now - s.endedAt;
-                    const fade = s.endedAt === null ? 1 : Math.min(1, Math.max(0, (2000 - elapsed) / 400));
-                    const p = s.endedAt === null && s.straight ? straightPoints(s.points) : s.points;
-                    if (!p.length) return;
-                    ctx.save();
-                    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                    ctx.globalAlpha = 0.45 * fade;
-                    ctx.strokeStyle = s.color; ctx.fillStyle = s.color; ctx.lineWidth = s.width;
-                    ctx.beginPath();
-                    if (p.length === 1) { ctx.arc(p[0].x, p[0].y, s.width / 2, 0, Math.PI * 2); ctx.fill(); }
-                    else {
-                        ctx.moveTo(p[0].x, p[0].y);
-                        for (let i = 1; i < p.length - 1; i++) {
-                            ctx.quadraticCurveTo(p[i].x, p[i].y, (p[i].x + p[i + 1].x) / 2, (p[i].y + p[i + 1].y) / 2);
-                        }
-                        ctx.lineTo(p[p.length - 1].x, p[p.length - 1].y);
-                        ctx.stroke();
-                    }
-                    ctx.restore();
-                });
-                highlightFrame.current = highlightStrokes.current.length ? requestAnimationFrame(drawHighlights) : null;
-            }, []);
-
-            const startHighlightAnimation = useCallback(() => {
-                if (highlightFrame.current === null) highlightFrame.current = requestAnimationFrame(drawHighlights);
-            }, [drawHighlights]);
-
-            useEffect(() => () => { if (highlightFrame.current !== null) cancelAnimationFrame(highlightFrame.current); }, []);
-
-            const renderStroke = useCallback(() => {
-                if (tool === 'hl') { startHighlightAnimation(); return; }
-                const cv = canvasRef.current; if (!cv || !snap.current) return;
-                const ctx = cv.getContext('2d');
-                const p = shiftLine.current ? straightPoints(pts.current) : pts.current;
-                ctx.putImageData(snap.current, 0, 0);
+            const paint = (ctx, s, opacity = 1) => {
+                const p = s.straight ? straightPoints(s.points) : s.points;
+                if (!p.length) return;
                 ctx.save();
-                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                if (tool === 'eraser') {
-                    ctx.globalCompositeOperation = 'destination-out';
-                    ctx.strokeStyle = 'rgba(0,0,0,1)'; ctx.fillStyle = 'rgba(0,0,0,1)';
-                    ctx.lineWidth = eraserWidth;
-                } else {
-                    ctx.globalCompositeOperation = 'source-over';
-                    ctx.strokeStyle = color; ctx.fillStyle = color;
-                    ctx.lineWidth = penWidth;
-                }
+                ctx.lineJoin = ctx.lineCap = 'round';
+                ctx.globalCompositeOperation = s.tool === 'eraser' ? 'destination-out' : 'source-over';
+                ctx.globalAlpha = opacity;
+                ctx.strokeStyle = ctx.fillStyle = s.tool === 'eraser' ? '#000' : s.color;
+                ctx.lineWidth = s.width;
                 ctx.beginPath();
-                if (p.length === 1) { ctx.arc(p[0].x, p[0].y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); }
-                else {
+                if (p.length === 1) {
+                    ctx.arc(p[0].x, p[0].y, s.width / 2, 0, 2 * Math.PI);
+                    ctx.fill();
+                } else {
                     ctx.moveTo(p[0].x, p[0].y);
                     for (let i = 1; i < p.length - 1; i++) {
                         ctx.quadraticCurveTo(p[i].x, p[i].y, (p[i].x + p[i + 1].x) / 2, (p[i].y + p[i + 1].y) / 2);
@@ -534,110 +474,229 @@
                     ctx.stroke();
                 }
                 ctx.restore();
-            }, [tool, color, penWidth, eraserWidth, startHighlightAnimation]);
+            };
+            const bounds = (points, padding = 0) => {
+                let x = Infinity, y = Infinity, r = -Infinity, b = -Infinity;
+                points.forEach(p => { x = Math.min(x,p.x); y = Math.min(y,p.y); r = Math.max(r,p.x); b = Math.max(b,p.y); });
+                return { x: x-padding, y: y-padding, r: r+padding, b: b+padding };
+            };
+            const inRect = (p, r) => p.x >= r.x && p.x <= r.r && p.y >= r.y && p.y <= r.b;
+            const intersects = (a,b,r) => {
+                let t0 = 0, t1 = 1;
+                const dx = b.x-a.x, dy = b.y-a.y;
+                const edges = [[-dx,a.x-r.x],[dx,r.r-a.x],[-dy,a.y-r.y],[dy,r.b-a.y]];
+                for (const [p,q] of edges) {
+                    if (p === 0) { if (q < 0) return false; }
+                    else if (p < 0) { t0 = Math.max(t0,q/p); }
+                    else { t1 = Math.min(t1,q/p); }
+                    if (t0 > t1) return false;
+                }
+                return true;
+            };
+            const hitRect = (s, rect) => {
+                const pad = s.width/2;
+                const r = { x:rect.x-pad, y:rect.y-pad, r:rect.r+pad, b:rect.b+pad };
+                return s.points.some((p,i) => inRect(p,r) || (i>0 && intersects(s.points[i-1],p,r)));
+            };
+            const setSelection = (ids) => {
+                selected.current = new Set(ids);
+                setSelectionCount(selected.current.size);
+            };
+            const checkpoint = () => {
+                // Operaciones inmutables: el historial conserva trazos completos, no mapas de bits.
+                history.current.push(strokes.current.slice());
+                if (history.current.length > 40) history.current.shift();
+            };
+            const renderBase = () => {
+                const cv = canvasRef.current;
+                if (!cv) return;
+                const base = baseRef.current = document.createElement('canvas');
+                base.width = cv.width; base.height = cv.height;
+                const ctx = base.getContext('2d');
+                ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,base.width,base.height);
+                ctx.setTransform(boardSize.current.dpr,0,0,boardSize.current.dpr,0,0);
+                strokes.current.forEach(s => paint(ctx,s));
+            };
+            const render = () => {
+                const cv = canvasRef.current, base = baseRef.current;
+                if (!cv || !base) return;
+                const ctx = cv.getContext('2d'), d = boardSize.current.dpr;
+                ctx.setTransform(1,0,0,1,0,0);
+                ctx.clearRect(0,0,cv.width,cv.height);
+                if(strokes.current.length)ctx.drawImage(base,0,0);
+                ctx.setTransform(d,0,0,d,0,0);
+                if (active.current && active.current.tool !== 'hl') paint(ctx,active.current);
+                ctx.save();
+                ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.5; ctx.setLineDash([5,4]);
+                const chosen = strokes.current.filter(s => selected.current.has(s.id));
+                if (chosen.length) {
+                    const r = bounds(chosen.flatMap(s=>s.points), Math.max(5,...chosen.map(s=>s.width/2+3)));
+                    ctx.strokeRect(r.x,r.y,r.r-r.x,r.b-r.y);
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = '#2563eb';
+                    [[r.x,r.y],[r.r,r.y],[r.x,r.b],[r.r,r.b]].forEach(([x,y])=>ctx.fillRect(x-3,y-3,6,6));
+                }
+                if (drag.current) {
+                    const r = bounds([drag.current.start,drag.current.end]);
+                    ctx.setLineDash([5,4]); ctx.fillStyle = 'rgba(37,99,235,.10)';
+                    ctx.fillRect(r.x,r.y,r.r-r.x,r.b-r.y); ctx.strokeRect(r.x,r.y,r.r-r.x,r.b-r.y);
+                }
+                ctx.restore();
+            };
+            const scheduleRender = () => {
+                if (frame.current !== null) return;
+                frame.current = requestAnimationFrame(() => { frame.current = null; render(); });
+            };
+            const drawHighlights = () => {
+                const cv = highlightRef.current;
+                if (!cv) return;
+                const ctx = cv.getContext('2d'), d = boardSize.current.dpr;
+                ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height);
+                ctx.setTransform(d,0,0,d,0,0);
+                const now = performance.now();
+                highlightStrokes.current = highlightStrokes.current.filter(s=>s.endedAt === null || now-s.endedAt < 2000);
+                highlightStrokes.current.forEach(s => paint(ctx,s,0.45*(s.endedAt === null ? 1 : Math.min(1,(2000-(now-s.endedAt))/400))));
+                highlightFrame.current = highlightStrokes.current.length ? requestAnimationFrame(drawHighlights) : null;
+            };
+            const startHighlight = () => {
+                if (highlightFrame.current === null) highlightFrame.current = requestAnimationFrame(drawHighlights);
+            };
+            useEffect(() => {
+                const cv = canvasRef.current; if (!cv) return;
+                const fit = () => {
+                    const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2,window.devicePixelRatio || 1);
+                    if (!w || !h) return;
+                    const old = boardSize.current;
+                    if (old.w === w && old.h === h && old.dpr === dpr) return;
+                    if (old.w && old.h && (old.w !== w || old.h !== h)) {
+                        const sx=w/old.w, sy=h/old.h;
+                        const scale = s => ({...s, points:s.points.map(p=>({x:p.x*sx,y:p.y*sy}))});
+                        strokes.current = strokes.current.map(scale);
+                        history.current = history.current.map(entry=>entry.map(scale));
+                        if(active.current) active.current = scale(active.current);
+                        highlightStrokes.current = [];
+                    }
+                    boardSize.current = {w,h,dpr};
+                    cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+                    const hl=highlightRef.current; if(hl){hl.width=cv.width;hl.height=cv.height;}
+                    renderBase(); render();
+                };
+                const ro = new ResizeObserver(fit); ro.observe(cv); fit();
+                return ()=>ro.disconnect();
+            }, [isOpen]);
+            useEffect(()=>()=>{if(frame.current!==null)cancelAnimationFrame(frame.current);if(highlightFrame.current!==null)cancelAnimationFrame(highlightFrame.current);}, []);
 
             const pos = (e) => {
                 const r = canvasRef.current.getBoundingClientRect();
-                return { x: e.clientX - r.left, y: e.clientY - r.top };
+                return {x:e.clientX-r.left,y:e.clientY-r.top};
             };
-
+            const append = (s,p) => {
+                const last=s.points[s.points.length-1];
+                // Conserva los puntos del lápiz digital y descarta ruido subpíxel.
+                if(!last || Math.hypot(p.x-last.x,p.y-last.y)>=0.35) s.points.push(p);
+            };
             const down = (e) => {
-                if (pid.current !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
-                const cv = canvasRef.current, ctx = cv.getContext('2d');
-                const img = tool === 'hl' ? null : ctx.getImageData(0, 0, cv.width, cv.height);
-                if (img) { hist.current.push(img); if (hist.current.length > 30) hist.current.shift(); }
-                snap.current = img; pts.current = [pos(e)]; pid.current = e.pointerId;
-                shiftLine.current = (tool === 'pen' || tool === 'hl') && e.shiftKey;
-                if (tool === 'hl') {
-                    highlightStrokes.current.push({
-                        points: pts.current,
-                        color: color === '#0f172a' ? '#facc15' : color,
-                        width: highlightWidth,
-                        straight: shiftLine.current,
-                        endedAt: null
-                    });
-                }
+                if(pid.current!==null || (e.pointerType==='mouse' && e.button!==0)) return;
+                e.preventDefault();
+                const cv=canvasRef.current;
+                cv.focus({preventScroll:true});
+                const p=pos(e);
+                pid.current=e.pointerId;
                 cv.setPointerCapture(e.pointerId);
-                renderStroke();
+                if(tool==='select'){
+                    drag.current={start:p,end:p,add:e.shiftKey};
+                    scheduleRender(); return;
+                }
+                setSelection([]);
+                const s={id:++nextId.current,tool,color:tool==='hl' && color==='#0f172a' ? '#facc15' : color,
+                    width:tool==='pen'?penWidth:tool==='hl'?highlightWidth:eraserWidth,
+                    points:[p],straight:tool!=='eraser' && e.shiftKey,endedAt:null};
+                active.current=s;
+                if(tool==='hl'){highlightStrokes.current.push(s);startHighlight();}
+                else scheduleRender();
             };
-
             const move = (e) => {
-                if (pid.current !== e.pointerId) return;
-                const evs = e.nativeEvent?.getCoalescedEvents?.() || [];
-                (evs.length ? evs : [e]).forEach(s => pts.current.push(pos(s)));
-                shiftLine.current = (tool === 'pen' || tool === 'hl') && e.shiftKey;
-                if (tool === 'hl') {
-                    const active = highlightStrokes.current[highlightStrokes.current.length - 1];
-                    if (active && active.endedAt === null) active.straight = shiftLine.current;
-                }
-                renderStroke();
+                if(pid.current!==e.pointerId) return;
+                if(drag.current){drag.current.end=pos(e);scheduleRender();return;}
+                const s=active.current; if(!s)return;
+                const events=e.nativeEvent?.getCoalescedEvents?.() || [];
+                (events.length?events:[e]).forEach(ev=>append(s,pos(ev)));
+                s.straight=s.tool!=='eraser' && e.shiftKey;
+                if(s.tool==='hl')startHighlight();else scheduleRender();
             };
-
             const up = (e) => {
-                if (pid.current === null) return;
-                const cv = canvasRef.current;
-                if (cv && cv.hasPointerCapture(pid.current)) cv.releasePointerCapture(pid.current);
-                if (tool === 'pen') { shiftLine.current = e.shiftKey; renderStroke(); }
-                if (tool === 'hl') {
-                    const current = highlightStrokes.current[highlightStrokes.current.length - 1];
-                    if (current && current.endedAt === null) {
-                        current.straight = (e.type === 'pointercancel' || e.type === 'lostpointercapture') ? shiftLine.current : e.shiftKey;
-                        if (current.straight) current.points = straightPoints(current.points);
-                        current.straight = false;
-                        current.endedAt = performance.now();
-                    }
-                    startHighlightAnimation();
+                if(pid.current===null || e.pointerId!==pid.current)return;
+                const cv=canvasRef.current, id=pid.current;
+                pid.current=null;
+                if(drag.current){
+                    const d=drag.current;
+                    if(e.type==='pointerup')d.end=pos(e);
+                    drag.current=null;
+                    const candidates=strokes.current.filter(s=>s.tool==='pen');
+                    const click=Math.hypot(d.end.x-d.start.x,d.end.y-d.start.y)<5;
+                    const r=click?bounds([d.end],5):bounds([d.start,d.end]);
+                    const matches=candidates.filter(s=>hitRect(s,r));
+                    const ids=click?matches.slice(-1).map(s=>s.id):matches.map(s=>s.id);
+                    const result=new Set(d.add?selected.current:[]);
+                    ids.forEach(i=>{if(click&&d.add&&result.has(i))result.delete(i);else result.add(i);});
+                    setSelection(result);
+                } else if(active.current){
+                    const s=active.current; active.current=null;
+                    if(e.type==='pointerup'){append(s,pos(e));s.straight=s.tool!=='eraser' && e.shiftKey;}
+                    if(s.straight)s.points=straightPoints(s.points);
+                    s.straight=false;
+                    if(s.tool==='hl'){s.endedAt=performance.now();startHighlight();}
+                    else{checkpoint();strokes.current=[...strokes.current,s];renderBase();}
                 }
-                pid.current = null;
-                shiftLine.current = false;
+                if(cv?.hasPointerCapture(id))cv.releasePointerCapture(id);
+                scheduleRender();
             };
-
-            useEffect(() => {
-                if (!isOpen || (tool !== 'pen' && tool !== 'hl')) return;
-                const onShift = (e) => {
-                    if (e.key !== 'Shift' || pid.current === null) return;
-                    shiftLine.current = e.type === 'keydown';
-                    if (tool === 'hl') {
-                        const active = highlightStrokes.current[highlightStrokes.current.length - 1];
-                        if (active && active.endedAt === null) active.straight = shiftLine.current;
+            const selectAll = () => {
+                if(pid.current!==null)return;
+                setTool('select');
+                setSelection(strokes.current.filter(s=>s.tool==='pen').map(s=>s.id));
+                scheduleRender();
+            };
+            const deleteSelection = () => {
+                if(pid.current!==null || !selected.current.size)return;
+                checkpoint();
+                const remaining=strokes.current.filter(s=>!selected.current.has(s.id));
+                strokes.current=remaining.some(s=>s.tool==='pen')?remaining:[];
+                setSelection([]);renderBase();render();sfx('swoosh');
+            };
+            const undo = () => {
+                if(pid.current!==null || !history.current.length)return;
+                strokes.current=history.current.pop();setSelection([]);renderBase();render();sfx('pop-reverse');
+            };
+            const clear = () => {
+                if(pid.current!==null)return;
+                if(strokes.current.length)checkpoint();
+                strokes.current=[];highlightStrokes.current=[];setSelection([]);
+                renderBase();render();startHighlight();sfx('swoosh');
+            };
+            const chooseTool = (t) => {
+                if(pid.current!==null)return;
+                setTool(t);
+                if(t!=='select'){setSelection([]);scheduleRender();}
+                sfx('pop');
+            };
+            useEffect(()=>{
+                if(!isOpen)return;
+                const k=e=>{
+                    if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+                    if(e.key==='Shift' && active.current && active.current.tool!=='eraser'){
+                        active.current.straight=e.type==='keydown';scheduleRender();return;
                     }
-                    renderStroke();
+                    if(e.type!=='keydown')return;
+                    const key=e.key.toLowerCase();
+                    if((e.ctrlKey||e.metaKey)&&key==='a'){e.preventDefault();selectAll();}
+                    else if((e.ctrlKey||e.metaKey)&&key==='z'){e.preventDefault();undo();}
+                    else if((key==='delete'||key==='backspace')&&selected.current.size){e.preventDefault();deleteSelection();}
+                    else if(key==='escape'&&selected.current.size){setSelection([]);scheduleRender();}
                 };
-                window.addEventListener('keydown', onShift);
-                window.addEventListener('keyup', onShift);
-                return () => {
-                    window.removeEventListener('keydown', onShift);
-                    window.removeEventListener('keyup', onShift);
-                };
-            }, [isOpen, tool, renderStroke]);
-
-            const undo = useCallback(() => {
-                const cv = canvasRef.current; if (!cv || !hist.current.length) return;
-                sfx('pop-reverse');
-                cv.getContext('2d').putImageData(hist.current.pop(), 0, 0);
-            }, []);
-
-            const clear = useCallback(() => {
-                sfx('swoosh');
-                const cv = canvasRef.current; if (!cv) return;
-                const ctx = cv.getContext('2d');
-                hist.current.push(ctx.getImageData(0, 0, cv.width, cv.height));
-                ctx.clearRect(0, 0, cv.width, cv.height);
-                highlightStrokes.current = [];
-                if (highlightRef.current) highlightRef.current.getContext('2d').clearRect(0, 0, highlightRef.current.width, highlightRef.current.height);
-            }, []);
-
-            useEffect(() => {
-                if (!isOpen) return;
-                const k = (e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-                        e.preventDefault();
-                        undo();
-                    }
-                };
-                window.addEventListener('keydown', k);
-                return () => window.removeEventListener('keydown', k);
-            }, [isOpen, undo]);
+                window.addEventListener('keydown',k);window.addEventListener('keyup',k);
+                return()=>{window.removeEventListener('keydown',k);window.removeEventListener('keyup',k);};
+            },[isOpen]);
 
             const activeWidth = tool === 'pen' ? penWidth : tool === 'hl' ? highlightWidth : eraserWidth;
             const setActiveWidth = (val) => {
@@ -654,25 +713,25 @@
                     {/* Barra de herramientas fija arriba: nunca tapa el área de escritura ni los trucos */}
                     <div className="shrink-0 bg-gradient-to-r from-[#1b0a52] via-[#26116e] to-[#1b0a52] px-2 py-1.5 border-b-[3px] border-[#00f0ff]/60 flex flex-col gap-1.5" role="toolbar" aria-label="Herramientas de pizarra">
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                            <div className="flex flex-wrap items-center gap-1">
-                                <button type="button" onClick={() => { sfx('pop'); setTool('pen'); }} aria-pressed={tool === 'pen'} title="Lápiz suave (mantén Shift para líneas rectas)" className={tb(tool === 'pen', 'bg-indigo-500 text-white border-indigo-800 shadow-[0_0_10px_rgba(99,102,241,0.7)]')}>
+                            <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+                                <button type="button" onClick={() => chooseTool('pen')} aria-pressed={tool === 'pen'} title="Lápiz suave (mantén Shift para líneas rectas)" className={tb(tool === 'pen', 'bg-indigo-500 text-white border-indigo-800 shadow-[0_0_10px_rgba(99,102,241,0.7)]')}>
                                     ✏️ <span>Lápiz</span>
                                 </button>
-                                <button type="button" onClick={() => { sfx('pop'); setTool('hl'); }} aria-pressed={tool === 'hl'} title="Resaltador (se disipa a los 2 s · Shift para rectas)" className={tb(tool === 'hl', 'bg-yellow-300 text-slate-900 border-yellow-600 shadow-[0_0_10px_rgba(250,204,21,0.7)]')}>
-                                    🖍️ <span>Resaltador</span>
+                                <button type="button" onClick={() => chooseTool('hl')} aria-pressed={tool === 'hl'} title="Resaltador (se disipa a los 2 s · Shift para rectas)" className={tb(tool === 'hl', 'bg-yellow-300 text-slate-900 border-yellow-600 shadow-[0_0_10px_rgba(250,204,21,0.7)]')}>
+                                    🖍️ <span className="hidden xl:inline">Resaltador</span>
                                 </button>
-                                <button type="button" onClick={() => { sfx('pop'); setTool('eraser'); }} aria-pressed={tool === 'eraser'} title="Borrador" className={tb(tool === 'eraser', 'bg-pink-500 text-white border-pink-800 shadow-[0_0_10px_rgba(236,72,153,0.7)]')}>
-                                    🧽 <span className="hidden xl:inline">Borrador</span>
+                                <button type="button" onClick={() => chooseTool('eraser')} aria-pressed={tool === 'eraser'} title="Borrador" className={tb(tool === 'eraser', 'bg-pink-500 text-white border-pink-800 shadow-[0_0_10px_rgba(236,72,153,0.7)]')}>
+                                    🧽 <span className="hidden 2xl:inline">Borrador</span>
+                                </button>
+                                <button type="button" onClick={() => chooseTool('select')} aria-pressed={tool === 'select'} title="Seleccionar trazos: clic o arrastrar · Shift para añadir" className={tb(tool === 'select', 'bg-cyan-300 text-slate-900 border-cyan-700')}>
+                                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M2 1.5L13 9L7.8 9.5L5.5 14Z" strokeLinejoin="round"/></svg><span>Seleccionar</span>
                                 </button>
                                 <button type="button" onClick={undo} title="Deshacer (Ctrl+Z)" aria-label="Deshacer" className={tb(false)}>↩️</button>
                                 <button type="button" onClick={clear} title="Limpiar pizarra" className={tb(false) + ' !text-rose-600 !border-rose-300'}>
-                                    🗑️ <span className="hidden xl:inline">Limpiar</span>
+                                    🗑️ <span className="hidden 2xl:inline">Limpiar</span>
                                 </button>
                             </div>
                             <div className="flex items-center gap-1">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-cyan-200/90 bg-white/10 px-2 py-0.5 rounded-lg border border-white/20 hidden sm:inline-block" title="Mantén presionada la tecla Shift mientras trazas">
-                                    ⇧ Shift: rectas
-                                </span>
                                 <button type="button" onClick={onClose} title="Ocultar pizarra" aria-label="Ocultar pizarra"
                                     className="!min-h-[30px] !min-w-[30px] px-2 py-0.5 rounded-lg bg-white/15 hover:bg-rose-500/80 text-white border border-white/30 font-black text-xs transition-all">
                                     ✕
@@ -680,17 +739,20 @@
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 min-h-[34px]">
                             {/* Paleta de colores */}
                             <div className="flex items-center gap-1">
                                 {PEN_COLORS.map(c => (
-                                    <button key={c.hex} type="button" onClick={() => { sfx('pop'); setColor(c.hex); if (tool === 'eraser') setTool('pen'); }} title={c.name} aria-label={'Color ' + c.name}
+                                    <button key={c.hex} type="button" onClick={() => { sfx('pop'); setColor(c.hex); if (tool === 'eraser' || tool === 'select') chooseTool('pen'); }} title={c.name} aria-label={'Color ' + c.name}
                                         className={`!min-w-[26px] !min-h-[26px] w-6 h-6 sm:w-7 sm:h-7 rounded-full border-2 transition-transform ${color === c.hex && tool !== 'eraser' ? 'border-white ring-2 ring-[#00f0ff] scale-110' : 'border-white/40 hover:scale-105'}`}
                                         style={{ background: c.hex }} />
                                 ))}
                             </div>
-                            {/* Control de grosor */}
-                            <div className="flex items-center gap-1.5 bg-white/95 px-2 py-0.5 rounded-xl border border-indigo-200 text-slate-800">
+                            {/* Selección o control de grosor */}
+                            {tool === 'select' ? <div className="flex items-center gap-1 flex-wrap">
+                                <button type="button" onClick={selectAll} title="Seleccionar todo (Ctrl+A)" className={tb(false)}>Todo</button>
+                                <button type="button" onClick={deleteSelection} disabled={!selectionCount} title="Eliminar selección (Supr)" className={tb(false)+' !text-rose-600 disabled:opacity-40'}>Supr {selectionCount > 0 ? '('+selectionCount+')' : ''}</button>
+                            </div> : <div className="flex items-center gap-1.5 bg-white/95 px-2 py-0.5 min-h-[34px] rounded-xl border border-indigo-200 text-slate-800">
                                 <label htmlFor="wb-width" className="text-[11px] font-black whitespace-nowrap">
                                     {tool === 'pen' ? 'Lápiz' : tool === 'hl' ? 'Resalt.' : 'Borr.'}
                                 </label>
@@ -698,7 +760,7 @@
                                     onChange={(e) => setActiveWidth(Number(e.target.value))}
                                     className="w-16 sm:w-20 accent-indigo-600 cursor-pointer" />
                                 <span className="text-[11px] font-black tabular-nums min-w-[2rem] text-right">{activeWidth}px</span>
-                            </div>
+                            </div>}
                         </div>
                     </div>
 
@@ -709,8 +771,8 @@
                         </div>
                         <canvas ref={highlightRef} aria-hidden="true"
                             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 10, pointerEvents: 'none' }} />
-                        <canvas ref={canvasRef} aria-label="Lienzo de pizarra"
-                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 20, touchAction: 'none', cursor: tool === 'eraser' ? 'cell' : 'crosshair' }}
+                        <canvas ref={canvasRef} aria-label="Lienzo de pizarra" tabIndex={0}
+                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 20, touchAction: 'none', cursor: tool === 'eraser' ? 'cell' : tool === 'select' ? 'default' : 'crosshair', outline: 'none' }}
                             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} />
                     </div>
                 </section>
@@ -2025,7 +2087,7 @@
           useEffect(() => {
             if (!isPracticeMode) return;
             const onKey = (e) => {
-              if (e.target && e.target.tagName === 'INPUT') return;
+              if (e.defaultPrevented || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'CANVAS'))) return;
               if (/^[0-9]$/.test(e.key)) { if (feedbackStatus !== 'success') { setUserAnswer(v => (v + e.key).slice(0, 7)); setFeedbackStatus(null); } }
               else if (e.key === 'Backspace') { if (feedbackStatus !== 'success') setUserAnswer(v => v.slice(0, -1)); }
               else if (e.key === 'Enter') { if (feedbackStatus === 'success') nextPractice(); else checkAnswer(); }
@@ -2206,7 +2268,7 @@
                   </div>
 
                   {/* Controles */}
-                  <div className="shrink-0 bg-gradient-to-b from-[#1b0a52] to-[#0a0322] px-2 sm:px-4 py-2 sm:py-3 w-full flex items-center justify-center gap-2 sm:gap-3 border-t-[4px] border-[#ff2e93]/60 safe-b">
+                  <div className="step-nav shrink-0 bg-gradient-to-b from-[#1b0a52] to-[#0a0322] px-2 sm:px-4 w-full flex items-center justify-center border-[#ff2e93]/60 safe-b">
                     {!isPracticeMode ? (
                       <>
                         <BigBtn kind="back" onClick={prevStep} disabled={step === 0} className="flex-1 max-w-[9rem] text-base sm:text-xl">
